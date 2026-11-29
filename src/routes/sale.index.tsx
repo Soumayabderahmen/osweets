@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { zodValidator, fallback } from "@tanstack/zod-adapter";
-import { CategoryPage } from "@/components/CategoryPage";
+import { CategoryPage, PhotoBanner } from "@/components/CategoryPage";
+import { CarteUnivers, FilAriane, TitreSection } from "@/components/Univers";
 import bandeauSale from "@/assets/bandeau-plateaux-sales.jpg";
 import { SITE } from "@/lib/seo";
-import { useSaleProducts } from "@/lib/sale";
+import { saleShortLine, useSaleProducts } from "@/lib/sale";
 
 /*
  * Les plateaux viennent de l'admin (fiches « salé » de la base) : un
@@ -53,42 +54,55 @@ function SalePage() {
   const choisi = cat
     ? plateaux.find((p) => p.slug === cat || p.slug === `plateau-sale-${cat}`)
     : undefined;
-  const affiches = choisi ? [choisi] : plateaux;
 
-  return (
-    <div>
+  // Anciens liens (?cat=classique) : la liste filtrée d'avant, toujours valable.
+  if (choisi) {
+    return (
       <CategoryPage
         jsonLdPath="/sale"
-        title={choisi?.name ?? "Plateaux salés"}
-        subtitle={
-          choisi?.shortDesc ??
-          "Nos plateaux de pièces salées, préparés le jour même pour vos réceptions."
-        }
+        title={choisi.name}
+        subtitle={choisi.shortDesc}
         heroImage={bandeauSale}
         bannerEyebrow="Salé"
-        tabs={[
-          { label: "Tous les plateaux", to: "/sale", active: !choisi },
-          ...plateaux.map((p) => ({
-            label: p.name,
-            to: `/sale?cat=${p.slug}`,
-            active: choisi?.slug === p.slug,
-          })),
-        ]}
         breadcrumb={[
           { label: "Accueil", to: "/" },
           { label: "Salé", to: "/sale" },
-          ...(choisi ? [{ label: choisi.name }] : []),
+          { label: choisi.name },
         ]}
-        products={affiches}
+        products={[choisi]}
         filters={{ stock: true, price: true, allergens: true }}
       />
+    );
+  }
 
-      <section className="container-os pb-16">
-        <div className="border border-gold/40 bg-gold/10 px-5 py-4 text-sm text-charbon/80">
-          <strong>Réception uniquement en local.</strong> Nos produits salés sont frais : ils sont
-          proposés exclusivement en <strong>retrait à l'atelier</strong> ou en{" "}
-          <strong>livraison locale</strong> (frais kilométriques selon la distance). Aucune
-          expédition nationale par transporteur n'est possible.
+  // Page d'entrée, construite comme la page Gâteaux : un bandeau, puis une
+  // grande carte par plateau (photo, pièces, prix), réglés dans l'admin.
+  return (
+    <div className="bg-background min-h-[60vh]">
+      <FilAriane ici="Salé" />
+      <PhotoBanner
+        title="Plateaux salés"
+        subtitle="Nos plateaux de pièces salées, préparés le jour même pour vos réceptions."
+        image={bandeauSale}
+        eyebrow="Nos univers"
+      />
+      <section className="container-os py-12 lg:py-16">
+        <TitreSection
+          titre="Plateaux salés"
+          sous="Frais, préparés le jour même : retrait à l'atelier ou livraison locale uniquement."
+        />
+        <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+          {plateaux.map((p, i) => (
+            <CarteUnivers
+              key={p.slug}
+              to={`/produits/${p.slug}`}
+              image={p.image}
+              titre={p.name}
+              n={i + 1}
+              compte={saleShortLine(p)}
+              texte={p.shortDesc}
+            />
+          ))}
         </div>
       </section>
     </div>

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { ArrowUpRight, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { products as baseProducts } from "@/data/products";
 import { CategoryPage, PhotoBanner, type ExtraFilterGroup } from "@/components/CategoryPage";
 import { useCatalog, useEtatBase } from "@/lib/catalog";
@@ -10,7 +10,7 @@ import { useCollections } from "@/lib/collections";
 import { shouldShowCollection } from "@/lib/collection-visibility";
 import { filterAvailable, type SeasonWindow } from "@/lib/season";
 import { patisserieProducts, type CollectionKey } from "@/lib/patisserie";
-import { Reveal } from "@/components/Reveal";
+import { CarteUnivers, TitreSection } from "@/components/Univers";
 import { SITE, breadcrumb as breadcrumbJsonLd, jsonLdScript } from "@/lib/seo";
 import { usePageBanner, usePageBannerImage } from "@/lib/banners";
 
@@ -199,6 +199,12 @@ function CollectionsIndex({
    * quitte la grille jusqu'à ce qu'elle ait un produit.
    */
   const visibles = collections.filter((c) => shouldShowCollection(c, counts[c.key] ?? 0));
+  const fetes = new Set(saisons.map((s) => s.key));
+  const groupes = [
+    { titre: "Nos pâtisseries", liste: visibles.filter((c) => !fetes.has(c.productKey)) },
+    { titre: "Occasions", liste: visibles.filter((c) => fetes.has(c.productKey)) },
+  ].filter((g) => g.liste.length);
+  let numero = 0;
 
   // Titre et accroche viennent du back-office, avec un repli sobre.
   const entete = usePageBanner("patisserie");
@@ -232,65 +238,40 @@ function CollectionsIndex({
         eyebrow="Nos univers"
       />
 
-      {/* Les 6 collections */}
-      <section className="container-os py-12 lg:py-16">
-        <div className="mb-10 flex items-baseline justify-between">
-          <p className="text-xs tracking-wide text-charbon-soft">
-            {visibles.length} collection{visibles.length > 1 ? "s" : ""}
-          </p>
-          <Link
-            to="/patisserie"
-            search={{ vue: "tout" }}
-            className="hidden text-xs uppercase tracking-[0.18em] text-charbon transition-colors hover:text-gold sm:inline-flex"
-          >
-            Voir toutes nos pâtisseries →
-          </Link>
-        </div>
+      {/*
+        Rangées comme dans le menu : « Nos pâtisseries » puis « Occasions »
+        (les rubriques de fête, Ramadan et Aïd) — comme la page Gâteaux.
+      */}
+      {groupes.map(({ titre, liste }) => (
+        <section key={titre} className="container-os pt-12 lg:pt-16">
+          <TitreSection titre={titre} />
+          <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+            {liste.map((def) => {
+              numero += 1;
+              const count = counts[def.key] ?? 0;
+              return (
+                <CarteUnivers
+                  key={def.key}
+                  to={def.path}
+                  image={def.image ?? ""}
+                  titre={def.label}
+                  n={numero}
+                  compte={
+                    count > 0 ? `${count} produit${count > 1 ? "s" : ""}` : "Bientôt disponible"
+                  }
+                  texte={def.subtitle}
+                />
+              );
+            })}
+          </div>
+        </section>
+      ))}
 
-        <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-          {visibles.map((def, i) => {
-            const key = def.key;
-            const count = counts[key] ?? 0;
-            return (
-              <Reveal key={key} delay={(i % 3) * 0.06}>
-                <Link to={def.path} className="group block">
-                  <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-beige">
-                    <img
-                      src={def.image}
-                      alt={def.label}
-                      loading="lazy"
-                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1100ms] ease-out group-hover:scale-105"
-                    />
-                    {/* Dégradé plus soutenu que sur l'accueil : ici le titre porte la navigation. */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-charbon/75 via-charbon/20 to-transparent" />
-                    <span className="absolute left-5 top-5 font-display text-lg text-ivory/90">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <ArrowUpRight className="absolute right-5 top-5 h-5 w-5 -translate-y-1 text-ivory opacity-0 transition-all group-hover:translate-y-0 group-hover:opacity-100" />
-                    <div className="absolute inset-x-0 bottom-0 p-5">
-                      <h2 className="font-display text-2xl text-ivory">{def.label}</h2>
-                      <p className="mt-1 text-[11px] uppercase tracking-[0.18em] text-ivory/75">
-                        {count > 0
-                          ? `${count} produit${count > 1 ? "s" : ""}`
-                          : "Bientôt disponible"}
-                      </p>
-                    </div>
-                  </div>
-                  <p className="mt-4 line-clamp-2 text-sm leading-relaxed text-charbon-soft">
-                    {def.subtitle}
-                  </p>
-                </Link>
-              </Reveal>
-            );
-          })}
-        </div>
-
-        <div className="mt-14 text-center sm:hidden">
-          <Link to="/patisserie" search={{ vue: "tout" }} className="btn btn-outline-gold">
-            Voir toutes nos pâtisseries
-          </Link>
-        </div>
-      </section>
+      <div className="container-os py-14 text-center">
+        <Link to="/patisserie" search={{ vue: "tout" }} className="btn btn-outline-gold">
+          Voir toutes nos pâtisseries
+        </Link>
+      </div>
     </div>
   );
 }
