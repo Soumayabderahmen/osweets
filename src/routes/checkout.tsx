@@ -7,7 +7,7 @@ import { useCatalog, useEtatBase } from "@/lib/catalog";
 import { FULFILLMENT_LABELS, cartFulfillment, type FulfillmentMode } from "@/lib/fulfillment";
 import { localDeliveryPrice, shippingPrice } from "@/api/settings";
 import { useShopSettings } from "@/components/layout/HolidayBanner";
-import { cartHasBlockingIssue, lineUnitPrice } from "@/lib/cart-rules";
+import { acompteDuPanier, cartHasBlockingIssue, lineUnitPrice } from "@/lib/cart-rules";
 import { applyCartValidation, useCartValidation } from "@/lib/use-cart-validation";
 import { formatDateFr, validateFulfillmentDate } from "@/lib/checkout-date";
 import { createOrder } from "@/api/orders";
@@ -658,6 +658,13 @@ function Page() {
                 <Lock className="h-4 w-4 text-gold" />
                 Aucun paiement ne vous est demandé maintenant.
               </div>
+              {acompteDuPanier(cart) > 0 && (
+                <p className="text-sm text-charbon/80" data-testid="acompte">
+                  Votre commande contient un pack ou un gâteau : un acompte de 30 % (
+                  <span className="font-price text-gold">{formatPrice(acompteDuPanier(cart))}</span>
+                  ) vous sera demandé par l'atelier à la confirmation de la commande.
+                </p>
+              )}
               <p className="text-xs text-charbon/60">
                 L'atelier vérifie votre commande et vous confirme la date avant de la préparer. Les
                 prix et la disponibilité sont revérifiés au moment de valider.
@@ -774,6 +781,15 @@ function Page() {
             <span>Total</span>
             <span className="text-gold font-price text-xl">{formatPrice(total)}</span>
           </div>
+          {acompteDuPanier(cart) > 0 && (
+            <div
+              className="flex justify-between text-sm text-charbon/75"
+              data-testid="acompte-recap"
+            >
+              <span>Acompte packs et gâteaux (30 %), à la confirmation</span>
+              <span className="font-price">{formatPrice(acompteDuPanier(cart))}</span>
+            </div>
+          )}
         </aside>
       </div>
     </div>

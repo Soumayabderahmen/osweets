@@ -434,3 +434,21 @@ test("formats sold by pot or weight can be mixed, an assortment cannot", () => {
   assert.equal(choixMultiple({ sellMode: "kg", productType: "assortiment" }), false);
   assert.equal(choixMultiple({}), false);
 });
+
+test("acompte de 30 % sur les packs et gâteaux seulement", async () => {
+  const { acompteDuPanier, demandeAcompte } = await import("../../src/lib/cart-rules.ts");
+  assert.equal(demandeAcompte("cake"), true);
+  assert.equal(demandeAcompte("anniversaire"), true);
+  assert.equal(demandeAcompte("pack-fiancailles"), true);
+  assert.equal(demandeAcompte("traditionnelle"), false);
+  assert.equal(demandeAcompte(undefined), false);
+  assert.equal(
+    acompteDuPanier([
+      { slug: "cake", price: 28, quantity: 2, category: "cake" },
+      { slug: "pack", price: 190, quantity: 1, category: "pack-fiancailles" },
+      { slug: "kaak", price: 20, quantity: 3, category: "traditionnelle" },
+    ]),
+    73.8,
+  );
+  assert.equal(acompteDuPanier([{ slug: "kaak", price: 20, quantity: 1, category: "orientale" }]), 0);
+});

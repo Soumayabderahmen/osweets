@@ -171,3 +171,25 @@ export function priceChangeMessage(name: string, oldPrice: number, newPrice: num
   }
   return `Le panier de ${name} a été vérifié avec le prix actuel.`;
 }
+
+/* ------------------------------------------------------------------ acompte */
+
+/** Part du prix demandée en acompte pour un pack ou un gâteau. */
+export const ACOMPTE_TAUX = 0.3;
+
+/** Les catégories pour lesquelles l'atelier demande un acompte : packs et gâteaux. */
+export function demandeAcompte(category?: string): boolean {
+  if (!category) return false;
+  return category === "cake" || category === "anniversaire" || category.startsWith("pack");
+}
+
+/**
+ * L'acompte annoncé à la cliente : 30 % des packs et gâteaux du panier.
+ * Rien n'est encaissé sur le site : il est demandé à la confirmation de l'atelier.
+ */
+export function acompteDuPanier(lines: (CartLineLike & { category?: string })[]): number {
+  const base = lines
+    .filter((l) => demandeAcompte(l.category))
+    .reduce((s, l) => s + lineUnitPrice(l) * l.quantity, 0);
+  return Math.round(base * ACOMPTE_TAUX * 100) / 100;
+}

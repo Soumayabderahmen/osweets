@@ -91,13 +91,15 @@ const sections: Section[] = [
     title: "Paiement",
     icon: Clock,
     qa: [
+      // Rien n'encaisse sur le site : la FAQ dit la même chose que la page
+      // de commande (« Aucun paiement ne vous est demandé maintenant »).
       {
         q: "Quels moyens de paiement acceptez-vous ?",
-        a: "Stripe (CB, Apple Pay, Google Pay) et PayPal. Paiement 100% sécurisé. Virement bancaire pour les commandes événementielles > 500€.",
+        a: "Aucun paiement n'est demandé sur le site. Après votre commande, l'atelier vous contacte pour confirmer la date et vous indique comment régler. Pour un pack ou un gâteau, un acompte de 30 % est demandé à la confirmation de la commande.",
       },
       {
         q: "Puis-je payer en plusieurs fois ?",
-        a: "Oui, paiement en 3 ou 4 fois sans frais via Stripe à partir de 100€.",
+        a: "Le paiement en plusieurs fois n'est pas proposé sur le site. Pour une commande importante (mariage, réception), parlez-en à l'atelier au moment de la confirmation.",
       },
     ],
   },
