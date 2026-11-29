@@ -1,5 +1,11 @@
 import { randomBytes } from "node:crypto";
-import { deleteCookie, getCookie, getRequestHeader, setCookie } from "@tanstack/react-start/server";
+import {
+  deleteCookie,
+  getCookie,
+  getRequestHeader,
+  getRequestIP,
+  setCookie,
+} from "@tanstack/react-start/server";
 import { query, queryOne } from "./db";
 import { hashPassword, verifyPassword } from "./password";
 
@@ -48,10 +54,58 @@ export async function requireAdmin(): Promise<AdminIdentity> {
   return admin;
 }
 
+/* ------------------------------------------------------------------ essais */
+
+/** Au-delà, la connexion est refusée un moment (migration 035). */
+const ESSAIS_PAR_ADRESSE = 5;
+const ESSAIS_PAR_IP = 20;
+const FENETRE_MINUTES = 15;
+
+function ipDeLaRequete(): string {
+  // Derrière un hébergeur, l'adresse vient de l'en-tête du proxy ; sinon, de la connexion.
+  return (getRequestIP({ xForwardedFor: true }) ?? "").slice(0, 64);
+}
+
+/** Vrai si cette adresse (ou cette IP) a trop échoué récemment. */
+async function tropDEssais(email: string, ip: string): Promise<boolean> {
+  try {
+    const row = await queryOne<{ par_adresse: number; par_ip: number }>(
+      `SELECT
+         count(*) FILTER (WHERE email = $1)::int AS par_adresse,
+         count(*) FILTER (WHERE ip = $2 AND $2 <> '')::int AS par_ip
+         FROM public.admin_login_failures
+        WHERE created_at > now() - ($3 || ' minutes')::interval`,
+      [email, ip, String(FENETRE_MINUTES)],
+    );
+    return (row?.par_adresse ?? 0) >= ESSAIS_PAR_ADRESSE || (row?.par_ip ?? 0) >= ESSAIS_PAR_IP;
+  } catch {
+    // Base sans la migration 035 : on ne bloque pas la connexion pour autant.
+    return false;
+  }
+}
+
+async function noterEchec(email: string, ip: string): Promise<void> {
+  try {
+    await query("INSERT INTO public.admin_login_failures (email, ip) VALUES ($1, $2)", [email, ip]);
+    await query(
+      "DELETE FROM public.admin_login_failures WHERE created_at < now() - interval '1 day'",
+    );
+  } catch {
+    /* table absente : rien à noter */
+  }
+}
+
 export async function authenticate(
   email: string,
   password: string,
 ): Promise<{ ok: boolean; error?: string; admin?: AdminIdentity }> {
+  const adresse = email.toLowerCase().trim();
+  const ip = ipDeLaRequete();
+  if (await tropDEssais(adresse, ip))
+    return {
+      ok: false,
+      error: `Trop d'essais. Réessayez dans ${FENETRE_MINUTES} minutes.`,
+    };
   const user = await queryOne<{
     id: string;
     email: string;
@@ -60,14 +114,19 @@ export async function authenticate(
   }>(
     `SELECT id, email, display_name, password_hash
        FROM public.admin_users WHERE email = $1 AND active`,
-    [email.toLowerCase().trim()],
+    [adresse],
   );
 
   // Message volontairement identique dans les deux cas : on n'indique jamais
   // si l'adresse existe.
   if (!user || !verifyPassword(password, user.password_hash)) {
+    await noterEchec(adresse, ip);
     return { ok: false, error: "Adresse ou mot de passe incorrect." };
   }
+  // Connexion réussie : les échecs de cette adresse sont oubliés.
+  await query("DELETE FROM public.admin_login_failures WHERE email = $1", [adresse]).catch(
+    () => {},
+  );
 
   const token = randomBytes(32).toString("hex");
   await query(
