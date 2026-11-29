@@ -437,7 +437,12 @@ export function AdminV2({
                       ["produits", "Pâtisserie Tunisienne"],
                       [ecran, nomEcran],
                     ]
-                  : [[ecran, nomEcran]]
+                  : dansGat
+                    ? [
+                        ["gateaux", "Gâteaux"],
+                        [ecran, nomEcran],
+                      ]
+                    : [[ecran, nomEcran]]
               }
               titre={nomEcran}
               alertes={alertes}

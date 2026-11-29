@@ -497,3 +497,80 @@
 .os2 button.qui {border: 0; background: none; text-align: left; padding: 0; cursor: pointer;}
 .os2 button.qui:hover b, .os2 button.qui.on b {color: var(--or-1);}
 .os2 button.avatar {cursor: pointer;}
+.os2 .groupe h3 .titre-lien {margin-left: auto;}
+.os2 .colonnes-menu {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start;}
+.os2 .colonne-menu {padding: 8px 0 10px;}
+.os2 .colonne-menu h3 {margin: 0; padding: 12px 18px 10px; font-size: 15px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;}
+.os2 .colonne-menu h3 em {font-style: normal; font-weight: 400; font-size: 12.5px; color: var(--gris);}
+.os2 .page-ligne {display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-top: 1px solid var(--ligne);}
+.os2 .page-ligne.cachee .vign, .os2 .page-ligne.cachee .pl-txt {opacity: .45;}
+.os2 .page-ligne .vign {width: 42px; height: 42px; border-radius: 10px;}
+.os2 .page-ligne .vign img {width: 100%; height: 100%; object-fit: cover;}
+.os2 .pl-txt {flex: 1; min-width: 0;}
+.os2 .pl-txt b {display: block; font-size: 13.5px; color: var(--fonce); line-height: 1.3;}
+.os2 .pl-txt small {display: flex; align-items: center; gap: 4px 6px; flex-wrap: wrap; font-size: 12px; color: var(--gris);}
+.os2 .tag-g {white-space: nowrap;}
+.os2 .page-ligne .inter span:last-child {display: none;}
+.os2 .page-ligne .bouton-rond {width: 32px; height: 32px;}
+.os2 .page-ligne .bouton-rond svg.i {width: 15px; height: 15px;}
+.os2 .ordre {display: grid; gap: 1px;}
+.os2 .ordre button {border: 0; background: none; color: var(--gris); font-size: 9px; line-height: 1; padding: 2px 3px; border-radius: 4px;}
+.os2 .ordre button:hover:not(:disabled) {color: var(--or-1); background: var(--or-pale);}
+.os2 .ordre button:disabled {opacity: .25; cursor: default;}
+.os2 .page-ligne.fixe {flex-direction: column; align-items: flex-start; gap: 2px; background: var(--or-pale); margin: 6px 12px 0; border-radius: 10px; border-top: 0;}
+.os2 .page-ligne.fixe small {font-size: 11.5px; color: var(--gris);}
+.os2 .lien-or {color: var(--or-1); font-weight: 700; font-size: 13.5px;}
+.os2 .tag-g {font-size: 10.5px; font-weight: 700; letter-spacing: .03em; border-radius: 99px; padding: 1px 8px; background: var(--fond); color: var(--fonce);}
+.os2 .tag-g.or {background: var(--or-pale); color: var(--or-1);}
+.os2 .tag-g.fonce {background: #e8eaf2; color: #3a416f;}
+.os2 .tag-g.ambre {background: #fff4dc; color: #c27c0e;}
+.os2 .mesure {display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-bottom: 22px; align-items: start;}
+.os2 .tailles {display: grid;}
+.os2 .taille {display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid var(--ligne);}
+.os2 .taille:first-child {border-top: 0;}
+.os2 .taille b {display: block; color: var(--fonce); font-size: 14px;}
+.os2 .taille small {font-size: 12.5px; color: var(--gris);}
+.os2 .taille.cachee > div:first-child, .os2 .taille.cachee .prix {opacity: .45;}
+.os2 .taille .prix input {width: 80px;}
+.os2 .parfums-g {display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;}
+.os2 .chip-g {display: inline-flex; align-items: center; gap: 6px; background: var(--fond); border: 1px solid var(--ligne); border-radius: 99px; padding: 5px 6px 5px 12px; font-size: 13px; color: var(--fonce);}
+.os2 .chip-g button {border: 0; background: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: var(--gris); padding: 0;}
+.os2 .chip-g button:hover {background: #fde8e8; color: #ea0606;}
+.os2 .chip-g svg.i {width: 12px; height: 12px;}
+.os2 .ajout-ligne {display: flex; gap: 8px;}
+.os2 .ajout-ligne input {flex: 1; min-width: 0; border: 1px solid var(--bord); border-radius: var(--rayon-md); padding: 8px 12px; font-size: 14px;}
+.os2 .petit-select {border: 1px solid var(--bord); border-radius: var(--rayon-md); padding: 6px 10px; background: var(--blanc); font-size: 13.5px;}
+.os2 .themes-bloc {margin-bottom: 22px;}
+.os2 .themes-tete {display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 14px;}
+.os2 .themes {display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px;}
+.os2 .theme {border: 1px solid var(--ligne); background: var(--blanc); border-radius: 14px; padding: 14px 10px 12px; display: grid; justify-items: center; gap: 4px; text-align: center; transition: border-color .2s, box-shadow .2s;}
+.os2 .theme:hover {border-color: var(--or-2); box-shadow: var(--ombre-md);}
+.os2 .theme .em {font-size: 28px; line-height: 1.1;}
+.os2 .theme b {font-size: 13.5px; color: var(--fonce); line-height: 1.25;}
+.os2 .theme small {font-size: 11.5px; color: #17ad37; font-weight: 600;}
+.os2 .theme.cache {background: var(--fond);}
+.os2 .theme.cache .em, .os2 .theme.cache b {opacity: .4;}
+.os2 .theme.cache small {color: var(--gris);}
+.os2 .theme.ajout {border-style: dashed; color: var(--or-1); align-content: center;}
+.os2 .theme.ajout b {color: var(--or-1);}
+.os2 .pl-devis {display: flex; align-items: center; gap: 12px; min-width: 0;}
+.os2 .pl-devis .vign {width: 48px; height: 48px;}
+.os2 .pl-devis .vign img {width: 100%; height: 100%; object-fit: cover;}
+.os2 .pl-devis b {display: flex; align-items: center; gap: 8px; flex-wrap: wrap;}
+.os2 .actions-devis {display: flex; align-items: center; gap: 10px; flex: none;}
+@media (max-width: 900px) {
+.os2 .colonnes-menu, .os2 .mesure {grid-template-columns: 1fr;}
+.os2 .themes {grid-template-columns: repeat(2, minmax(0, 1fr));}
+.os2 .ligne-reglage:has(.actions-devis) {flex-direction: column; align-items: flex-start;}
+}
+@media (min-width: 901px) and (max-width: 1280px) {
+.os2 .thead, .os2 .ligne {grid-template-columns: minmax(0, 1fr) 112px 104px 124px; gap: 12px; padding-left: 16px; padding-right: 16px;}
+.os2 .col-visible .inter span:last-child {display: none;}
+}
+@media (max-width: 1440px) {
+.os2 .colonnes-menu {grid-template-columns: repeat(2, minmax(0, 1fr));}
+}
+@media (max-width: 1150px) {
+.os2 .colonnes-menu {grid-template-columns: minmax(0, 1fr);}
+}
+.os2 .page-ligne .inter {flex: none;}

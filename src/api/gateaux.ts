@@ -196,11 +196,23 @@ export const reorderGateaux = createServerFn({ method: "POST" })
     await requireAdmin();
     const table = data.table === "pages" ? "public.gateau_pages" : "public.gateaux";
     const cle = data.table === "pages" ? "key" : "id";
+    // On redistribue les numéros d'ordre déjà pris par ces lignes : une colonne
+    // réordonnée garde sa place par rapport aux autres (repartir de 10 la
+    // mélangerait avec la colonne voisine).
+    const actuels = await query<{ sort_order: number }>(
+      `SELECT sort_order FROM ${table} WHERE ${cle}::text = ANY($1::text[]) ORDER BY sort_order`,
+      [data.ids],
+    );
+    const places = actuels.map((r) => r.sort_order);
+    if (places.length !== data.ids.length || new Set(places).size !== places.length)
+      // Numéros manquants ou en double : on renumérote à partir du plus petit.
+      places.splice(
+        0,
+        places.length,
+        ...data.ids.map((_, i) => (actuels[0]?.sort_order ?? 0) + i * 10),
+      );
     for (const [i, id] of data.ids.entries())
-      await query(`UPDATE ${table} SET sort_order = $2 WHERE ${cle}::text = $1`, [
-        id,
-        (i + 1) * 10,
-      ]);
+      await query(`UPDATE ${table} SET sort_order = $2 WHERE ${cle}::text = $1`, [id, places[i]]);
     return { ok: true };
   });
 
