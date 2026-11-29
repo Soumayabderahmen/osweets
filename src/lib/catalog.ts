@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { gateauxProduits, useGateauxData } from "@/lib/gateaux";
 import { useMemo } from "react";
 import { listProducts } from "@/api/catalog";
 import {
@@ -212,7 +213,14 @@ function catalogueQuery() {
  */
 export function useCatalog(staticList: Product[] = baseProducts): Product[] {
   const { data } = useQuery(catalogueQuery());
-  return useMemo(() => mergeCatalog(staticList, data?.rows ?? []), [staticList, data?.rows]);
+  // Les gâteaux (table à part, migration 034) rejoignent le catalogue :
+  // même carte, même fiche, même panier que les autres produits.
+  const gateaux = useGateauxData();
+  return useMemo(() => {
+    const catalogue = mergeCatalog(staticList, data?.rows ?? []);
+    const deja = new Set(catalogue.map((p) => p.slug));
+    return [...catalogue, ...gateauxProduits(gateaux).filter((p) => !deja.has(p.slug))];
+  }, [staticList, data?.rows, gateaux]);
 }
 
 /**

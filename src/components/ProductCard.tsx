@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { pageDuGateau, useGateauxPages } from "@/lib/gateaux";
 import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import { Heart, ShoppingBag, Eye, FileText, BellRing, Clock, X } from "lucide-react";
@@ -98,8 +99,12 @@ const CATEGORIE_LABEL: Record<string, string> = {
 
 function useCollectionLabel(): (p: Product) => string {
   const collections = useCollections();
+  const pagesGateaux = useGateauxPages();
   return useCallback(
     (p: Product) => {
+      // Un gâteau porte le nom de sa page du menu Gâteaux (« Cheesecakes »…).
+      if (p.category === "gateau")
+        return pagesGateaux.find((x) => x.key === pageDuGateau(p))?.title ?? "Gâteaux";
       const cles = (p.collections ?? []) as readonly string[];
       for (const c of collections) {
         if (cles.includes(c.productKey)) return c.label;
@@ -107,7 +112,7 @@ function useCollectionLabel(): (p: Product) => string {
       if (p.badge) return BADGE_LABEL[p.badge];
       return CATEGORIE_LABEL[p.category] ?? "Sélection Fine";
     },
-    [collections],
+    [collections, pagesGateaux],
   );
 }
 

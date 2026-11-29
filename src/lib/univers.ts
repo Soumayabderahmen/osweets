@@ -24,6 +24,7 @@ const PAR_CATEGORIE: Record<Category, Univers> = {
   "petits-fours": { name: "Pâtisserie Tunisienne", path: "/patisserie" },
   cake: { name: "Gâteaux", path: "/gateaux" },
   anniversaire: { name: "Gâteaux", path: "/gateaux" },
+  gateau: { name: "Gâteaux", path: "/gateaux" },
   coffret: { name: "Cadeaux", path: "/cadeaux" },
   sale: { name: "Salé", path: "/sale" },
   "pack-fiancailles": { name: "Packs événements", path: "/packs/fiancailles" },

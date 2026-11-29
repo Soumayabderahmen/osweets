@@ -20,7 +20,9 @@ export type Category =
   | "coffret"
   | "sale"
   | "pack-fiancailles"
-  | "anniversaire";
+  | "anniversaire"
+  /** Les gâteaux de la partie « Gâteaux » (table gateaux, migration 034). */
+  | "gateau";
 
 /** Façon de vendre — voir `Product.sellMode`. */
 export type SellMode = "" | "kg" | "format" | "pot" | "piece";

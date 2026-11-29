@@ -3,6 +3,8 @@ import { useMemo } from "react";
 import { listGateaux, type GateauRow, type GateauxData } from "@/api/gateaux";
 import { resolveProductImage } from "@/lib/product-assets";
 import { cakeFlavors, cakeSizes, cakeThemes, type CakeTheme } from "@/data/themes";
+import { gateauPagesStatiques, gateauxStatiques } from "@/data/gateaux";
+import type { Product } from "@/data/products";
 
 /**
  * La partie « Gâteaux » du site, telle que l'admin la règle (migration 034).
@@ -76,6 +78,127 @@ export function useGateaux<T extends ItemDeBase>(page: string | undefined, items
   const data = useGateauxData();
   return useMemo(() => (page ? appliquerGateaux(page, items, data) : items), [page, items, data]);
 }
+
+/* ------------------------------------------------------------------ catalogue */
+
+export interface PageGateau {
+  key: string;
+  column: string;
+  title: string;
+  description: string;
+  image: string;
+  /** « Boutique » : gâteaux en vente ; sinon « Sur mesure », « Sur devis », « Saison ». */
+  tag: string;
+  href: string;
+  visible: boolean;
+}
+
+/** Les pages du menu Gâteaux : celles de la base, sinon celles du code. */
+export function pagesGateaux(data: GateauxData | undefined): PageGateau[] {
+  if (data?.ok && data.pages.length)
+    return [...data.pages]
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((p) => ({
+        key: p.key,
+        column: p.column_label,
+        title: p.title,
+        description: p.description,
+        image: resolveProductImage(p.image_url, p.image_key),
+        tag: p.tag,
+        href: p.href,
+        visible: p.visible,
+      }));
+  return gateauPagesStatiques.map((p) => ({
+    key: p.key,
+    column: p.column,
+    title: p.title,
+    description: p.description,
+    image: resolveProductImage(null, p.imageKey),
+    tag: p.tag,
+    href: p.href,
+    visible: true,
+  }));
+}
+
+const detailsParSlug = new Map(gateauxStatiques.map((g) => [g.slug, g]));
+
+/** Un gâteau au format « produit » du site : même carte, même fiche, même panier. */
+function versProduit(
+  g: { slug: string; name: string; price: number; format: string; leadTime: string; image: string },
+  page: PageGateau | undefined,
+): Product {
+  const detail = detailsParSlug.get(g.slug);
+  const voyage = page?.key === "gateaux-de-voyage";
+  const description = detail?.description || page?.description || "";
+  return {
+    slug: g.slug,
+    name: g.name,
+    category: "gateau",
+    price: g.price,
+    image: g.image,
+    shortDesc: description,
+    description: [detail?.description, page?.description].filter(Boolean).join(". "),
+    composition: [],
+    ingredients: detail?.ingredients ?? [],
+    allergens: detail?.allergens ?? [],
+    conservation: detail?.conservation ?? "",
+    weight: g.format,
+    prepLead: g.leadTime.replace("1 semaine", "7 j"),
+    // Frais : retrait ou livraison locale ; seuls les gâteaux de voyage s'expédient.
+    requiresCold: !voyage,
+    localOnly: !voyage,
+    shippable: voyage,
+    localDelivery: true,
+    pickup: true,
+    sellMode: "",
+    inStock: true,
+    stockUnlimited: true,
+    collections: [],
+    themes: page ? [page.key] : [],
+  };
+}
+
+/** Les gâteaux en vente, au format produit, dans l'ordre du menu. */
+export function gateauxProduits(data: GateauxData | undefined): Product[] {
+  const pages = pagesGateaux(data);
+  const pageDe = new Map(pages.map((p) => [p.key, p]));
+  if (data?.ok && data.gateaux.length) {
+    const ordre = new Map(pages.map((p, i) => [p.key, i]));
+    return [...data.gateaux]
+      .filter((r) => r.visible && pageDe.get(r.page_key)?.visible !== false)
+      .sort(
+        (a, b) =>
+          (ordre.get(a.page_key) ?? 99) - (ordre.get(b.page_key) ?? 99) ||
+          a.sort_order - b.sort_order,
+      )
+      .map((r) =>
+        versProduit(
+          {
+            slug: r.slug,
+            name: r.name,
+            price: Number(r.price),
+            format: r.format,
+            leadTime: r.lead_time,
+            image:
+              resolveProductImage(r.image_url, r.image_key) ||
+              resolveProductImage(null, detailsParSlug.get(r.slug)?.imageKey),
+          },
+          pageDe.get(r.page_key),
+        ),
+      );
+  }
+  return gateauxStatiques.map((g) =>
+    versProduit({ ...g, image: resolveProductImage(null, g.imageKey) }, pageDe.get(g.page)),
+  );
+}
+
+export function useGateauxPages(): PageGateau[] {
+  const data = useGateauxData();
+  return useMemo(() => pagesGateaux(data), [data]);
+}
+
+/** La page d'un gâteau (themes[0] porte la clé de sa page). */
+export const pageDuGateau = (p: Pick<Product, "themes">) => p.themes?.[0] ?? "";
 
 /* ------------------------------------------------------------------ menu */
 

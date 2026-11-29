@@ -1,4 +1,11 @@
-const OTHER_UNIVERSES = new Set(["cake", "coffret", "sale", "pack-fiancailles", "anniversaire"]);
+const OTHER_UNIVERSES = new Set([
+  "cake",
+  "coffret",
+  "sale",
+  "pack-fiancailles",
+  "anniversaire",
+  "gateau",
+]);
 
 export function isPatisserieCategory(category?: string): boolean {
   return Boolean(category) && !OTHER_UNIVERSES.has(category!);

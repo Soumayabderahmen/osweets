@@ -166,6 +166,25 @@ export const validateCart = createServerFn({ method: "POST" })
     const bySlug = new Map(rows.map((row) => [row.slug, row]));
     const byId = new Map(rows.map((row) => [row.id, row]));
 
+    // Les gâteaux vivent dans leur propre table (migration 034).
+    const slugsInconnus = slugs.filter((slug) => !bySlug.has(slug));
+    const gateaux = slugsInconnus.length
+      ? await query<{
+          slug: string;
+          name: string;
+          price: string;
+          visible: boolean;
+          page_visible: boolean;
+        }>(
+          `SELECT g.slug, g.name, g.price, g.visible, p.visible AS page_visible
+             FROM public.gateaux g
+             JOIN public.gateau_pages p ON p.key = g.page_key
+            WHERE g.slug = ANY($1::text[])`,
+          [slugsInconnus],
+        ).catch(() => [])
+      : [];
+    const gateauxParSlug = new Map(gateaux.map((g) => [g.slug, g]));
+
     const requested = new Map<string, number>();
     for (const line of lines) {
       const row = (line.productId && byId.get(line.productId)) || bySlug.get(line.slug);
@@ -183,8 +202,51 @@ export const validateCart = createServerFn({ method: "POST" })
       let priceLockedAt = line.priceLockedAt || checkedAt;
       let status: CartLineStatus | undefined;
 
+      const gateau = !row ? gateauxParSlug.get(line.slug) : undefined;
+      if (gateau) {
+        const actuel = Number(gateau.price);
+        const sansPrixGaranti =
+          line.unitPriceSnapshot === undefined || !line.priceLockedAt || !line.currency;
+        if (sansPrixGaranti || isPriceLockExpired(line, new Date(checkedAt))) {
+          if (Math.abs(oldPrice - actuel) >= 0.01 && !sansPrixGaranti)
+            messages.push(priceChangeMessage(gateau.name, oldPrice, actuel));
+          price = actuel;
+          priceLockedAt = checkedAt;
+        }
+        if (holidayClosed)
+          status = {
+            code: "holiday_closed",
+            blocking: true,
+            message:
+              "L'atelier est actuellement fermé : les commandes reprendront à la réouverture.",
+          };
+        else if (!gateau.visible || !gateau.page_visible)
+          status = {
+            code: "unpublished_product",
+            blocking: true,
+            message: `${gateau.name} n'est plus proposé. Retirez-le du panier pour continuer.`,
+          };
+        if (status?.message) messages.push(status.message);
+        patches.push({
+          lineKey: line.lineKey,
+          slug: gateau.slug,
+          name: gateau.name,
+          price,
+          unitPriceSnapshot: price,
+          currency: line.currency || CART_CURRENCY,
+          priceLockedAt,
+          lastValidatedAt: checkedAt,
+          inStock: true,
+          stockUnlimited: true,
+          published: gateau.visible && gateau.page_visible,
+          validationStatus: status,
+        });
+        continue;
+      }
+
       if (!row) {
-        const knownDbLine = !!line.productId || isPatisserieCategory(line.category);
+        const knownDbLine =
+          !!line.productId || isPatisserieCategory(line.category) || line.category === "gateau";
         status = knownDbLine
           ? {
               code: "missing_product",

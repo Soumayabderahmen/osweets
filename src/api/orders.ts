@@ -133,11 +133,26 @@ export const createOrder = createServerFn({ method: "POST" })
       [slugs],
     );
     const rows = new Map(found.map((r) => [r.slug, r]));
+    // Gâteaux (migration 034) : prix, délai et modes de réception viennent de leur table.
+    const gateauxTrouves = await query<{
+      slug: string;
+      price: string;
+      lead_time: string;
+      page_key: string;
+    }>("SELECT slug, price, lead_time, page_key FROM public.gateaux WHERE slug = ANY($1::text[])", [
+      checked.patches.map((p) => p.slug).filter((slug) => !rows.has(slug)),
+    ]).catch(() => []);
+    const gateauxCmd = new Map(gateauxTrouves.map((g) => [g.slug, g]));
 
     const settings = await getSettings();
     const dateCheck = validateFulfillmentDate(data.date, {
       settings,
-      prepLeads: lines.map((l) => rows.get(l.slug)?.prep_lead ?? l.prepLead),
+      prepLeads: lines.map(
+        (l) =>
+          rows.get(l.slug)?.prep_lead ??
+          gateauxCmd.get(l.slug)?.lead_time.replace("1 semaine", "7 j") ??
+          l.prepLead,
+      ),
     });
     if (!dateCheck.ok) throw new Error(dateCheck.message ?? "Date indisponible.");
 
@@ -154,6 +169,15 @@ export const createOrder = createServerFn({ method: "POST" })
       }
     }
 
+    // Un gâteau frais ne s'expédie pas : seuls les gâteaux de voyage voyagent.
+    if (data.mode === "shipping") {
+      const frais = [...gateauxCmd.values()].find((g) => g.page_key !== "gateaux-de-voyage");
+      if (frais) {
+        const nom = checked.patches.find((p) => p.slug === frais.slug)?.name ?? "Ce gâteau";
+        throw new Error(`${nom} n'est pas disponible en ${FULFILLMENT_LABELS[data.mode]}.`);
+      }
+    }
+
     // Lignes dans l'ordre du panier, avec le prix que le serveur retient.
     const priced = lines.map((line, i) => {
       const patch = checked.patches[i];
@@ -166,6 +190,8 @@ export const createOrder = createServerFn({ method: "POST" })
         // Un prix garanti 15 jours peut être légitimement ancien : il reste
         // honoré, et l'écart est signalé à l'atelier.
         verified = Math.abs(currentUnitPrice(row, line).price - unitPrice) < 0.01;
+      } else if (gateauxCmd.has(patch.slug)) {
+        verified = Math.abs(Number(gateauxCmd.get(patch.slug)!.price) - unitPrice) < 0.01;
       } else if (pieces !== null) {
         unitPrice = boxPrice(pieces);
         verified = true;

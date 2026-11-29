@@ -180,7 +180,12 @@ export const ACOMPTE_TAUX = 0.3;
 /** Les catégories pour lesquelles l'atelier demande un acompte : packs et gâteaux. */
 export function demandeAcompte(category?: string): boolean {
   if (!category) return false;
-  return category === "cake" || category === "anniversaire" || category.startsWith("pack");
+  return (
+    category === "cake" ||
+    category === "gateau" ||
+    category === "anniversaire" ||
+    category.startsWith("pack")
+  );
 }
 
 /**

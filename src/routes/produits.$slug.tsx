@@ -17,6 +17,8 @@ import { familySiblings } from "@/lib/patisserie";
 import { rowToProduct, useCatalog } from "@/lib/catalog";
 import { PatisserieIndisponible } from "@/components/patisserie/Indisponible";
 import { getProductBySlug, resolveOldSlug } from "@/api/catalog";
+import { listGateaux } from "@/api/gateaux";
+import { gateauxProduits } from "@/lib/gateaux";
 import { absUrl, jsonLdScript, productJsonLd, breadcrumb, SITE } from "@/lib/seo";
 import { weightOptions } from "@/lib/weight";
 import {
@@ -96,6 +98,12 @@ export const Route = createFileRoute("/produits/$slug")({
     // packs. La Pâtisserie Tunisienne, elle, n'y est plus.
     const statique = products.find((x) => x.slug === params.slug);
     if (statique) return { produit: statique, saisons };
+
+    // Les gâteaux vivent dans leur propre table (migration 034) : un gâteau
+    // caché dans l'admin n'en revient pas.
+    const gateaux = await listGateaux().catch(() => undefined);
+    const gateau = gateauxProduits(gateaux).find((x) => x.slug === params.slug);
+    if (gateau) return { produit: gateau, saisons };
 
     /*
      * Reste la mémoire des renommages. Elle vivait dans une liste du code
@@ -254,8 +262,11 @@ function Fiche({ base }: { base: Product }) {
    * puis celles des autres collections du même univers. Les autres parfums
    * de la famille sont déjà sous la photo : ils ne viennent qu'en dernier.
    */
+  // Un gâteau : « même collection » veut dire même page du menu Gâteaux.
   const memeCollection = (x: Product) =>
-    (x.collections ?? []).some((c) => (p.collections ?? []).includes(c));
+    p.category === "gateau"
+      ? x.category === "gateau" && x.themes?.[0] === p.themes?.[0]
+      : (x.collections ?? []).some((c) => (p.collections ?? []).includes(c));
   const autresFiches = catalog.filter(
     (x) => x.slug !== p.slug && isProductDiscoverable(x, saisons),
   );
