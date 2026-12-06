@@ -14,6 +14,7 @@ import { boxPrice } from "@/lib/coffret";
 import { isPatisserieTunisienne, isPublished } from "@/lib/patisserie";
 import composerHero from "@/assets/composer-hero.jpg";
 import imgBandeau from "@/assets/coffret-or-croissants-pistache.jpg";
+import { COFFRETS } from "@/lib/coffrets";
 import { ProductImage } from "@/components/ProductImage";
 import { Reveal } from "@/components/Reveal";
 
@@ -108,6 +109,8 @@ function Page() {
    * ancien prix.
    */
   const chosen = size ? { pieces: size, ...BOXES[size], price: boxPrice(size) } : null;
+  // Le bandeau nomme le coffret choisi (photo et phrase du menu Coffrets & Cadeaux).
+  const formatChoisi = COFFRETS.find((c) => c.pieces === size);
   const totalSelected = useMemo(() => Object.values(picks).reduce((a, b) => a + b, 0), [picks]);
   const filled = !!chosen && totalSelected === chosen.pieces;
 
@@ -195,21 +198,25 @@ function Page() {
       {/* Même bandeau que les pages d'univers (Coffrets & Cadeaux, Gâteaux…). */}
       <div className="relative mb-12 mt-6 overflow-hidden bg-charbon">
         <img
-          src={imgBandeau}
+          src={formatChoisi?.image ?? imgBandeau}
           alt=""
           aria-hidden="true"
           className="h-[240px] w-full object-cover brightness-[0.62] md:h-[320px]"
         />
         <div className="absolute inset-0 flex flex-col items-center justify-center px-5 text-center text-white">
           <span className="text-[11px] uppercase tracking-[0.22em] text-gold-light">
-            L'expérience signature
+            {formatChoisi
+              ? `Votre coffret · ${formatChoisi.pieces} pièces`
+              : "L'expérience signature"}
           </span>
           {/* Couleur posée sur le titre lui-même : le style global des h1 l'emporte sinon. */}
           <h1 className="mt-2 font-display text-[34px] leading-tight text-white md:text-[48px]">
-            Votre Coffret
+            {formatChoisi?.nom ?? "Votre Coffret"}
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed opacity-90 md:text-[15px]">
-            Choisissez le format, garnissez à votre image, offrez l'exception.
+            {formatChoisi
+              ? `${formatChoisi.texte} Dès ${formatPrice(formatChoisi.prix)}.`
+              : "Choisissez le format, garnissez à votre image, offrez l'exception."}
           </p>
         </div>
       </div>
