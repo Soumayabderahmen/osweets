@@ -13,6 +13,7 @@ import { formatPrice, useShop } from "@/lib/shop-store";
 import { boxPrice } from "@/lib/coffret";
 import { isPatisserieTunisienne, isPublished } from "@/lib/patisserie";
 import composerHero from "@/assets/composer-hero.jpg";
+import imgBandeau from "@/assets/coffret-or-croissants-pistache.jpg";
 import { ProductImage } from "@/components/ProductImage";
 import { Reveal } from "@/components/Reveal";
 
@@ -191,21 +192,23 @@ function Page() {
         </ol>
       </nav>
 
-      {/* Bandeau */}
-      <div className="relative mb-12 mt-6 h-[260px] overflow-hidden rounded-2xl md:h-[340px]">
+      {/* Même bandeau que les pages d'univers (Coffrets & Cadeaux, Gâteaux…). */}
+      <div className="relative mb-12 mt-6 overflow-hidden bg-charbon">
         <img
-          src={composerHero}
+          src={imgBandeau}
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover"
+          className="h-[240px] w-full object-cover brightness-[0.62] md:h-[320px]"
         />
-        <div className="absolute inset-0 bg-charbon/55" />
-        <div className="absolute bottom-0 left-0 max-w-xl p-8 text-ivory md:p-12">
-          <p className="mb-3 text-[11px] uppercase tracking-[0.25em] text-gold">
+        <div className="absolute inset-0 flex flex-col items-center justify-center px-5 text-center text-white">
+          <span className="text-[11px] uppercase tracking-[0.22em] text-gold-light">
             L'expérience signature
-          </p>
-          <h1 className="font-display text-4xl leading-tight md:text-5xl">Votre Coffret</h1>
-          <p className="mt-4 leading-relaxed text-ivory/80">
+          </span>
+          {/* Couleur posée sur le titre lui-même : le style global des h1 l'emporte sinon. */}
+          <h1 className="mt-2 font-display text-[34px] leading-tight text-white md:text-[48px]">
+            Votre Coffret
+          </h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed opacity-90 md:text-[15px]">
             Choisissez le format, garnissez à votre image, offrez l'exception.
           </p>
         </div>
