@@ -139,6 +139,9 @@ function Page() {
     setPicks((prev) => {
       const next = { ...prev };
       const cur = next[slug] ?? 0;
+      // Jamais plus de pièces que le coffret n'en contient.
+      const total = Object.values(prev).reduce((a, b) => a + b, 0);
+      if (delta > 0 && chosen && total >= chosen.pieces) return prev;
       const nv = Math.max(0, cur + delta);
       if (nv === 0) delete next[slug];
       else next[slug] = nv;
@@ -345,7 +348,8 @@ function Page() {
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
               {eligible.map((p) => {
                 const q = picks[p.slug] ?? 0;
-                const maxed = totalSelected >= chosen.pieces && q === 0;
+                // Coffret plein : tous les « + » se désactivent, même sur les pièces déjà choisies.
+                const maxed = totalSelected >= chosen.pieces;
                 return (
                   <div
                     key={p.slug}
@@ -372,7 +376,7 @@ function Page() {
                           onClick={() => setQty(p.slug, 1)}
                           disabled={maxed}
                           aria-label={`Ajouter ${p.name}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-charbon text-white transition-colors hover:bg-gold disabled:opacity-30"
+                          className="flex h-8 w-8 items-center justify-center rounded-full bg-charbon text-white transition-colors hover:bg-gold disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-charbon"
                         >
                           <Plus className="h-3.5 w-3.5" />
                         </button>
