@@ -118,7 +118,9 @@
   html,
   body {
     max-width: 100%;
-    overflow-x: hidden;
+    /* « clip » et non « hidden » : coupe le débord sans casser les éléments collants (sticky). */
+    overflow-x: hidden; /* anciens téléphones (iOS < 16) qui ne connaissent pas « clip » */
+    overflow-x: clip;
   }
   html {
     scroll-behavior: smooth;

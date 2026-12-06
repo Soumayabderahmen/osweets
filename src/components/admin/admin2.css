@@ -653,7 +653,8 @@
 .os2 .s-carte small, .os2 .s-tuile small {display: block; padding: 0 5px; color: #8a8178;}
 .os2 .s-ph {display: block; aspect-ratio: 4/3; background: #f1ebe1 center/cover;}
 .os2 .s-comp {display: grid; place-content: center; text-align: center; border-style: dashed; border-color: #b08d57; padding: 8px 4px;}
-.os2 .s-pro {display: grid; grid-template-columns: 70px 1fr; gap: 8px; background: #fff; border: 1px solid #ece4d8; border-radius: 8px; overflow: hidden; font-size: 10px; align-items: center;}
+.os2 .s-pro {display: grid; grid-template-columns: 70px 1fr; gap: 8px; background: #fff; border: 1px solid #ece4d8; border-radius: 8px; overflow: visible; font-size: 10px; align-items: center; padding-right: 8px;}
+.os2 .s-pro > .s-ph {border-radius: 7px 0 0 7px; height: 100%;}
 .os2 .s-pro b {display: block; font-family: "Playfair Display", Georgia, serif; font-weight: 400; font-size: 12px;}
 .os2 .s-pro small {color: #8a8178;}
 .os2 .s-nav {display: flex; gap: 10px; font-size: 8.5px; letter-spacing: .12em; text-transform: uppercase; padding: 6px 4px; border-bottom: 1px solid #ece4d8; white-space: nowrap; overflow: hidden;}
