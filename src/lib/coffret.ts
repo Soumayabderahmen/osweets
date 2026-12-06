@@ -1,6 +1,7 @@
 /**
- * Prix d'un coffret composé. Une seule formule, lue par la page /composer et
- * par le serveur au moment de la commande.
+ * L'ancienne formule de prix d'un coffret composé. Le prix vient maintenant de
+ * la table `coffrets` (migration 036) ; cette formule ne sert plus que si la
+ * base n'a pas encore la table.
  */
 const UNIT_PRICE = 3.5;
 

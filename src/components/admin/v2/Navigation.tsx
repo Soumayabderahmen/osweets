@@ -84,6 +84,9 @@ export function Menu({
   colonnes = [],
   colonne = "",
   allerColonne,
+  coffrets = [],
+  coffret = "",
+  allerCoffret,
   onSignOut,
 }: {
   sections: Section[];
@@ -107,6 +110,10 @@ export function Menu({
   colonnes?: { cle: string; nom: string; n: number }[];
   colonne?: string;
   allerColonne?: (cle: string) => void;
+  /** Les coffrets, montrés sous « Coffrets & Cadeaux › Coffrets ». */
+  coffrets?: { cle: string; nom: string; n: number; cache: boolean }[];
+  coffret?: string;
+  allerCoffret?: (cle: string) => void;
   onSignOut: () => void;
 }) {
   const [fermees, setFermees] = useState<Set<number>>(new Set());
@@ -122,7 +129,9 @@ export function Menu({
     if (entreeActive) setOuverts((o) => (o.has(entreeActive) ? o : new Set(o).add(entreeActive)));
   }, [entreeActive]);
   const filtreSous = (sk: string) =>
-    (sk === "produits" && !!rubrique) || (sk === "gateaux" && !!colonne);
+    (sk === "produits" && !!rubrique) ||
+    (sk === "gateaux" && !!colonne) ||
+    (sk === "coffrets" && !!coffret);
 
   const sousLiens = (sous: [string, string][]) =>
     sous.map(([sk, sn]) => (
@@ -161,6 +170,25 @@ export function Menu({
                 key={c.cle}
                 className={`sous-lien${ecran === "gateaux" && colonne === c.cle ? " on" : ""}`}
                 onClick={() => allerColonne(c.cle)}
+              >
+                <span className="nm">
+                  <span className="pt" />
+                  {c.nom}
+                </span>
+                <small>{c.n}</small>
+              </button>
+            ))}
+          </div>
+        )}
+        {sk === "coffrets" && coffrets.length > 0 && allerCoffret && (
+          <div className="sous-sous">
+            {coffrets.map((c) => (
+              <button
+                type="button"
+                key={c.cle}
+                className={`sous-lien${c.cache ? " fete" : ""}${ecran === "coffrets" && coffret === c.cle ? " on" : ""}`}
+                title={c.cache ? "Caché du site" : undefined}
+                onClick={() => allerCoffret(c.cle)}
               >
                 <span className="nm">
                   <span className="pt" />

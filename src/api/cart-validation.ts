@@ -185,6 +185,15 @@ export const validateCart = createServerFn({ method: "POST" })
       : [];
     const gateauxParSlug = new Map(gateaux.map((g) => [g.slug, g]));
 
+    // Les coffrets composés (« box-12 ») : prix et « en ligne » viennent de leur table (migration 036).
+    const { boxPieces, boxPrice } = await import("@/lib/coffret");
+    const piecesDemandees = lines
+      .map((l) => boxPieces(l.slug))
+      .filter((n): n is number => n !== null);
+    const coffrets = piecesDemandees.length
+      ? await (await import("./coffrets")).coffretsDuServeur(piecesDemandees)
+      : null;
+
     const requested = new Map<string, number>();
     for (const line of lines) {
       const row = (line.productId && byId.get(line.productId)) || bySlug.get(line.slug);
@@ -239,6 +248,42 @@ export const validateCart = createServerFn({ method: "POST" })
           inStock: true,
           stockUnlimited: true,
           published: gateau.visible && gateau.page_visible,
+          validationStatus: status,
+        });
+        continue;
+      }
+
+      const pieces = !row ? boxPieces(line.slug) : null;
+      if (pieces !== null) {
+        const coffret = coffrets?.get(pieces);
+        const actuel = coffret ? Number(coffret.price) : boxPrice(pieces);
+        if (oldPrice > 0 && Math.abs(oldPrice - actuel) >= 0.01)
+          messages.push(priceChangeMessage(coffret?.name ?? line.name, oldPrice, actuel));
+        if (holidayClosed)
+          status = {
+            code: "holiday_closed",
+            blocking: true,
+            message:
+              "L'atelier est actuellement fermé : les commandes reprendront à la réouverture.",
+          };
+        else if (coffret && !coffret.visible)
+          status = {
+            code: "unpublished_product",
+            blocking: true,
+            message: `${coffret.name} n'est plus proposé. Retirez-le du panier pour continuer.`,
+          };
+        if (status?.message) messages.push(status.message);
+        patches.push({
+          lineKey: line.lineKey,
+          slug: line.slug,
+          price: actuel,
+          unitPriceSnapshot: actuel,
+          currency: line.currency || CART_CURRENCY,
+          priceLockedAt: checkedAt,
+          lastValidatedAt: checkedAt,
+          inStock: true,
+          stockUnlimited: true,
+          published: coffret ? coffret.visible : true,
           validationStatus: status,
         });
         continue;

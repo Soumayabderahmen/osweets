@@ -3,7 +3,7 @@ import { SITE, breadcrumb, jsonLdScript } from "@/lib/seo";
 import { Heart } from "lucide-react";
 import { PhotoBanner } from "@/components/CategoryPage";
 import { CarteUnivers, FilAriane, TitreSection } from "@/components/Univers";
-import { COFFRETS, IMAGE_COFFRETS } from "@/lib/coffrets";
+import { imageConfig, useCoffrets } from "@/lib/coffrets";
 import { formatPrice } from "@/lib/shop-store";
 import imgComposer from "@/assets/coffret-or-mignardises-chocolat.jpg";
 
@@ -32,32 +32,39 @@ export const Route = createFileRoute("/cadeaux/")({
 
 function Page() {
   // Un coffret EST le cadeau : la page présente les formats, puis le sur-mesure et le pro.
+  // Textes, photos et coffrets réglés dans l'admin (Coffrets & Cadeaux).
+  const { enLigne, config } = useCoffrets();
+  const { page, pro } = config;
+  // La première phrase du message cadeau est mise en avant.
+  const coupe = page.note.indexOf(". ");
+  const noteTitre = coupe > 0 ? page.note.slice(0, coupe + 1) : "";
+  const noteSuite = coupe > 0 ? page.note.slice(coupe + 2) : page.note;
   let n = 0;
   return (
     <div className="bg-background min-h-[60vh]">
       <FilAriane ici="Coffrets & Cadeaux" />
       <PhotoBanner
-        title="Coffrets & Cadeaux"
-        subtitle="Nos pâtisseries dans leur coffret doré. Chacun s'offre, avec une carte et votre message."
-        image={IMAGE_COFFRETS}
+        title={page.titre}
+        subtitle={page.texte}
+        image={imageConfig(page)}
         eyebrow="Nos univers"
       />
 
-      <div className="container-os">
-        <div className="mx-auto mt-8 flex max-w-3xl items-start gap-3.5 rounded-2xl border border-beige bg-white px-5 py-4 text-sm text-charbon-soft">
-          <Heart className="mt-0.5 h-5 w-5 shrink-0 text-gold" />
-          <p>
-            <b className="font-medium text-charbon">Chaque coffret est un cadeau.</b> En composant
-            votre coffret, cochez « C'est un cadeau » : nous glissons une carte avec le prénom de la
-            personne et votre message, écrit à la main.
-          </p>
+      {page.note.trim() && (
+        <div className="container-os">
+          <div className="mx-auto mt-8 flex max-w-3xl items-start gap-3.5 rounded-2xl border border-beige bg-white px-5 py-4 text-sm text-charbon-soft">
+            <Heart className="mt-0.5 h-5 w-5 shrink-0 text-gold" />
+            <p>
+              {noteTitre && <b className="font-medium text-charbon">{noteTitre}</b>} {noteSuite}
+            </p>
+          </div>
         </div>
-      </div>
+      )}
 
       <section className="container-os pt-12 lg:pt-16">
         <TitreSection titre="Nos coffrets" />
         <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-          {COFFRETS.map((c) => (
+          {enLigne.map((c) => (
             <CarteUnivers
               key={c.pieces}
               to={c.href}
@@ -66,6 +73,7 @@ function Page() {
               n={++n}
               compte={`${c.pieces} pièces · ${formatPrice(c.prix)}`}
               texte={c.texte}
+              tag={c.vedette ? "Le plus offert" : undefined}
             />
           ))}
           <CarteUnivers
@@ -80,20 +88,24 @@ function Page() {
         </div>
       </section>
 
-      <section className="container-os pb-16 pt-12 lg:pt-16">
-        <TitreSection titre="Professionnels" />
-        <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-          <CarteUnivers
-            to="/evenements/entreprise"
-            image={IMAGE_COFFRETS}
-            titre="Cadeaux d'entreprise"
-            n={++n}
-            compte="Sur demande"
-            texte="Coffrets à votre logo, avec votre message, pour vos clients et collaborateurs."
-            tag="Sur devis"
-          />
-        </div>
-      </section>
+      {pro.visible ? (
+        <section className="container-os pb-16 pt-12 lg:pt-16">
+          <TitreSection titre="Professionnels" />
+          <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+            <CarteUnivers
+              to="/evenements/entreprise"
+              image={imageConfig(pro)}
+              titre={pro.titre}
+              n={++n}
+              compte="Sur demande"
+              texte={pro.texte}
+              tag="Sur devis"
+            />
+          </div>
+        </section>
+      ) : (
+        <div className="pb-16" />
+      )}
     </div>
   );
 }

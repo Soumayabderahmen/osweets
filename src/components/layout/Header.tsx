@@ -3,7 +3,7 @@ import { Heart, ShoppingBag, User, Menu, X, ChevronDown, ArrowUpRight } from "lu
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useShop } from "@/lib/shop-store";
-import { COFFRETS } from "@/lib/coffrets";
+import { useCoffrets, type FormatCoffret } from "@/lib/coffrets";
 import { formatPrice } from "@/lib/shop-store";
 import { useCollections } from "@/lib/collections";
 import { useCatalog } from "@/lib/catalog";
@@ -113,10 +113,11 @@ const gateauxCols: MegaCol[] = [
 // ─────────────────────────────────────────────────────────────
 // Menu 3 — Coffrets (un seul configurateur derrière CTA)
 // ─────────────────────────────────────────────────────────────
-const coffretsCols: MegaCol[] = [
+// Les coffrets en ligne, réglés dans l'admin (migration 036).
+const coffretsCols = (coffrets: FormatCoffret[]): MegaCol[] => [
   {
     title: "Nos coffrets",
-    items: COFFRETS.map((c) => ({ to: c.href, label: `${c.nom} · ${c.pieces} pièces` })),
+    items: coffrets.map((c) => ({ to: c.href, label: `${c.nom} · ${c.pieces} pièces` })),
   },
   {
     title: "Sur mesure",
@@ -223,7 +224,7 @@ const NAV_BASE: NavEntry[] = [
     // Coffrets et cadeaux ne font qu'un : chaque coffret s'offre, avec une carte.
     label: "Coffrets & Cadeaux",
     to: "/cadeaux",
-    cols: coffretsCols,
+    cols: coffretsCols([]),
     coffrets: true,
     bottomCta: { label: "Voir tous les coffrets →", to: "/cadeaux" },
   },
@@ -336,32 +337,36 @@ export function Header() {
   const colsGateaux = useGateauxMenu();
   const menuSale = useSaleMenu();
   const megaPatisserie = usePageBanner("patisserie-mega-menu-occasions");
+  const { enLigne: coffretsEnLigne } = useCoffrets();
   const NAV = useMemo(
     () =>
       NAV_BASE.map((n) =>
-        n.label === "Salé"
-          ? { ...n, cols: menuSale.cols, cards: menuSale.cards }
-          : n.label === "Gâteaux" && colsGateaux
-            ? { ...n, cols: colsGateaux }
-            : n.label === "Pâtisserie Tunisienne"
-              ? {
-                  ...n,
-                  cols: colsPatisserie,
-                  card: megaPatisserie.image
-                    ? {
-                        image: megaPatisserie.image,
-                        title: megaPatisserie.title || "L'atelier",
-                        text: megaPatisserie.subtitle || "Fait main",
-                        cta: "",
-                        to: "/patisserie",
-                      }
-                    : undefined,
-                }
-              : n,
+        n.coffrets
+          ? { ...n, cols: coffretsCols(coffretsEnLigne) }
+          : n.label === "Salé"
+            ? { ...n, cols: menuSale.cols, cards: menuSale.cards }
+            : n.label === "Gâteaux" && colsGateaux
+              ? { ...n, cols: colsGateaux }
+              : n.label === "Pâtisserie Tunisienne"
+                ? {
+                    ...n,
+                    cols: colsPatisserie,
+                    card: megaPatisserie.image
+                      ? {
+                          image: megaPatisserie.image,
+                          title: megaPatisserie.title || "L'atelier",
+                          text: megaPatisserie.subtitle || "Fait main",
+                          cta: "",
+                          to: "/patisserie",
+                        }
+                      : undefined,
+                  }
+                : n,
       ),
     [
       colsPatisserie,
       colsGateaux,
+      coffretsEnLigne,
       menuSale,
       megaPatisserie.image,
       megaPatisserie.subtitle,
@@ -893,6 +898,7 @@ export function Header() {
 
 /** Le menu Coffrets & Cadeaux sur ordinateur : les coffrets en vignettes, le reste à droite. */
 function PanneauCoffrets({ fermer, bas }: { fermer: () => void; bas?: BottomCta }) {
+  const { enLigne } = useCoffrets();
   const lienDroite = (to: string, label: string) => (
     <Link
       to={to}
@@ -913,7 +919,7 @@ function PanneauCoffrets({ fermer, bas }: { fermer: () => void; bas?: BottomCta 
           Nos coffrets
         </h3>
         <div className="grid grid-cols-3 gap-3.5">
-          {COFFRETS.map((c) => (
+          {enLigne.map((c) => (
             <Link
               key={c.pieces}
               to={c.href}

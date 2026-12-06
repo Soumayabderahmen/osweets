@@ -35,7 +35,7 @@ function lireFichier(f: File): Promise<string> {
     l.readAsDataURL(f);
   });
 }
-async function envoyerPhoto(f: File): Promise<string> {
+export async function envoyerPhoto(f: File): Promise<string> {
   const base64 = await lireFichier(f);
   const { url } = await uploadProductImage({
     data: { fileName: f.name, contentType: f.type, base64 },
@@ -44,7 +44,7 @@ async function envoyerPhoto(f: File): Promise<string> {
 }
 
 /** Un prix qui se change d'un clic : on tape, Entrée, c'est fait. */
-function PrixModifiable({
+export function PrixModifiable({
   valeur,
   onChange,
   avant = "",
@@ -488,7 +488,7 @@ export function EcranGateaux({
 
 /* ================================================================ fenêtres */
 
-function ZonePhoto({
+export function ZonePhoto({
   image,
   onFichier,
   texte,

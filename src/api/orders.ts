@@ -144,6 +144,22 @@ export const createOrder = createServerFn({ method: "POST" })
     ]).catch(() => []);
     const gateauxCmd = new Map(gateauxTrouves.map((g) => [g.slug, g]));
 
+    // Coffrets (migration 036) : prix du coffret garni, et pâtisseries retirées de ce coffret.
+    const piecesCmd = lines.map((l) => boxPieces(l.slug)).filter((n): n is number => n !== null);
+    const coffretsCmd = piecesCmd.length
+      ? await (await import("./coffrets")).coffretsDuServeur(piecesCmd)
+      : null;
+    for (const line of lines) {
+      const c = coffretsCmd?.get(boxPieces(line.slug) ?? -1);
+      if (!c) continue;
+      if (!c.visible) throw new Error(`${c.name} n'est plus proposé.`);
+      const retiree = (line.contents ?? []).find((slug) => (c.excluded ?? []).includes(slug));
+      if (retiree) {
+        const nom = rows.get(retiree)?.name ?? "Une pâtisserie";
+        throw new Error(`${nom} n'est plus proposée dans le ${c.name}. Recomposez le coffret.`);
+      }
+    }
+
     const settings = await getSettings();
     const dateCheck = validateFulfillmentDate(data.date, {
       settings,
@@ -193,7 +209,8 @@ export const createOrder = createServerFn({ method: "POST" })
       } else if (gateauxCmd.has(patch.slug)) {
         verified = Math.abs(Number(gateauxCmd.get(patch.slug)!.price) - unitPrice) < 0.01;
       } else if (pieces !== null) {
-        unitPrice = boxPrice(pieces);
+        const c = coffretsCmd?.get(pieces);
+        unitPrice = c ? Number(c.price) : boxPrice(pieces);
         verified = true;
       }
       return {

@@ -574,3 +574,139 @@
 .os2 .colonnes-menu {grid-template-columns: minmax(0, 1fr);}
 }
 .os2 .page-ligne .inter {flex: none;}
+
+
+/* ---------- Coffrets & Cadeaux (prototype validé : écrans coffret, carte, page, aperçu) ---------- */
+.os2 .s-nouvelle {background: var(--deg-rouge);}
+.os2 .s-prepa {background: var(--deg-orange);}
+.os2 .s-prete {background: var(--deg-bleu);}
+.os2 .s-livree {background: var(--deg-vert);}
+.os2 .cf-entete {align-items: center; margin-bottom: 18px;}
+.os2 .cf-entete > p {margin: 0;}
+.os2 .cf-tuiles {display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px;}
+.os2 .cf-tuile {display: grid; padding: 0; overflow: hidden; text-align: left; border: 0; cursor: pointer; transition: box-shadow .2s, transform .2s;}
+.os2 .cf-tuile:hover {box-shadow: var(--ombre-lg, var(--ombre-md)); transform: translateY(-2px);}
+.os2 .cf-tuile .ph {aspect-ratio: 16/10; background: var(--fond); display: block;}
+.os2 .cf-tuile .ph img {width: 100%; height: 100%; object-fit: cover;}
+.os2 .cf-tuile .corps {padding: 12px 14px 4px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;}
+.os2 .cf-tuile .corps b {width: 100%; color: var(--fonce); font-size: 15px;}
+.os2 .cf-tuile .corps small {width: 100%; color: var(--gris); font-size: 13px;}
+.os2 .cf-tuile .etat {font-size: 11px; font-weight: 700; border-radius: 99px; padding: 2px 9px; background: #eef0f3; color: var(--gris);}
+.os2 .cf-tuile .etat.on {background: #e6f6ec; color: #17803d;}
+.os2 .cf-tuile .gerer {display: flex; align-items: center; gap: 6px; padding: 8px 14px 14px; color: var(--or-1); font-weight: 700; font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em;}
+.os2 .cf-tuile .gerer svg.i {width: 14px; height: 14px;}
+.os2 .cf-tuile.cachee .ph, .os2 .cf-tuile.cachee .corps b {opacity: .5;}
+.os2 .cf-raccourcis {display: grid; grid-template-columns: 1fr 1fr; gap: 16px;}
+.os2 .cf-raccourcis .bloc {display: flex; gap: 14px; align-items: center; text-align: left; border: 0; cursor: pointer;}
+.os2 .cf-raccourcis .bloc > svg.i {width: 22px; height: 22px; color: var(--or-1); flex: none;}
+.os2 .cf-raccourcis b {display: block; color: var(--fonce);}
+.os2 .cf-raccourcis small {color: var(--gris); font-size: 13px;}
+.os2 .cf-suivants {display: flex; gap: 4px; background: #f1f3f5; border-radius: 99px; padding: 4px;}
+.os2 .cf-suivants button {border: 0; background: none; min-width: 34px; height: 30px; border-radius: 99px; font-weight: 700; font-size: 12.5px; color: var(--gris);}
+.os2 .cf-suivants button.on {background: var(--blanc); color: var(--fonce); box-shadow: var(--ombre-md);}
+.os2 .s-lab {font-size: 10px; text-transform: uppercase; letter-spacing: .14em; color: #a39a90; margin-top: 4px;}
+.os2 .s-tuile.seul, .os2 .s-carte.seul {position: relative; width: 46%; overflow: visible;}
+.os2 .s-tuile.seul > .cf-pas, .os2 .s-carte.seul > .cf-pas {position: absolute; top: -7px; left: -7px; z-index: 1;}
+.os2 .s-carte.seul .s-ph {position: relative; border-radius: 8px 8px 0 0;}
+.os2 .s-carte .s-prix {display: flex !important; align-items: center; gap: 4px; color: #b08d57 !important; font-weight: 600; padding-top: 3px !important;}
+.os2 .s-carte .s-prix .cf-pas {width: 16px; height: 16px; font-size: 9px;}
+.os2 .s-badge {position: absolute; top: 5px; right: 5px; background: #b08d57; color: #fff; font-size: 8px; border-radius: 99px; padding: 1px 6px;}
+.os2 .s-tuile.off, .os2 .s-carte.off, .os2 .cf-site .s-band:has(+ .s-aide) {opacity: .45;}
+.os2 .s-pro {position: relative;}
+.os2 .s-pro > .cf-pas {position: absolute; top: -6px; left: -6px; z-index: 1;}
+.os2 .s-note {position: relative;}
+@media (max-width: 760px) {.os2 .cf-raccourcis { grid-template-columns: 1fr; }}
+.os2 .cf-onglets {margin-bottom: 18px;}
+.os2 .cf-onglets .onglet {justify-content: flex-start; text-align: left; padding: 10px 14px;}
+.os2 .cf-ol {display: grid; line-height: 1.25;}
+.os2 .cf-ol small {font-weight: 400; color: var(--gris); font-size: 12px;}
+.os2 .cf-grille {display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 22px; align-items: start;}
+.os2 .cf-form {display: grid; gap: 18px;}
+.os2 .cf-bloc {transition: box-shadow .3s, outline-color .3s; outline: 2px solid transparent;}
+.os2 .cf-bloc.vise {outline-color: var(--or-2); box-shadow: 0 0 0 6px var(--or-pale);}
+.os2 .cf-tete {display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px;}
+.os2 .cf-tete .titre {margin: 0;}
+.os2 .cf-tete .sous {margin: 2px 0 0;}
+.os2 .cf-n, .os2 .cf-pas {width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 12.5px; font-weight: 700; color: #fff; background: var(--deg-or); border: 0; padding: 0;}
+.os2 .cf-cote {position: sticky; top: 84px; background: var(--blanc); border-radius: var(--rayon-lg); box-shadow: var(--ombre-md); overflow: hidden;}
+.os2 .cf-cote-tete {display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px 14px; border-bottom: 1px solid var(--ligne); font-weight: 700; color: var(--fonce); font-size: 13.5px;}
+.os2 .cf-cote-tete small {width: 100%; font-weight: 400; color: var(--gris); font-size: 12px;}
+.os2 .cf-cote-tete svg.i {width: 16px; height: 16px;}
+.os2 .cf-site {background: #faf7f2; padding: 12px; max-height: calc(100vh - 190px); overflow-y: auto; font-family: Inter, "Open Sans", sans-serif; color: #2b2b2b; display: grid; gap: 10px;}
+.os2 .cf-site .cf-pas {width: 20px; height: 20px; font-size: 11px; box-shadow: 0 0 0 2px #fff; cursor: pointer;}
+.os2 .s-fil {font-size: 10px; color: #8a8178;}
+.os2 .s-band {position: relative; min-height: 118px; background-size: cover; background-position: center; display: grid; place-content: center; justify-items: center; text-align: center; color: #fff; padding: 14px; gap: 3px;}
+.os2 .s-band::before {content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.4);}
+.os2 .s-band > * {position: relative;}
+.os2 .s-band .cf-pas {position: absolute; top: 6px; left: 6px;}
+.os2 .s-band small {font-size: 8px; letter-spacing: .2em; color: #e7d3a8;}
+.os2 .s-band b {font-family: "Playfair Display", Georgia, serif; font-weight: 400; font-size: 20px;}
+.os2 .s-band span {font-size: 10px; opacity: .9;}
+.os2 .s-note {display: flex; gap: 8px; align-items: flex-start; background: #fff; border: 1px solid #ece4d8; border-radius: 10px; padding: 8px 10px; font-size: 10.5px; color: #6b635b;}
+.os2 .s-coeur {color: #b08d57;}
+.os2 .s-titre {display: flex; align-items: center; gap: 6px; font-family: "Playfair Display", Georgia, serif; font-size: 14px; margin-top: 4px;}
+.os2 .s-titre em {font-family: Inter, sans-serif; font-style: normal; font-size: 10px; color: #b08d57; margin-left: auto;}
+.os2 .s-titre.muet {font-family: Inter, sans-serif; font-size: 11px; color: #a39a90;}
+.os2 .s-cartes, .os2 .s-tuiles {display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;}
+.os2 .s-carte, .os2 .s-tuile {background: #fff; border: 1px solid #ece4d8; border-radius: 8px; overflow: hidden; font-size: 9.5px; padding-bottom: 5px;}
+.os2 .s-carte b, .os2 .s-tuile b {display: block; padding: 4px 5px 0; font-family: "Playfair Display", Georgia, serif; font-weight: 400; font-size: 10.5px; line-height: 1.2;}
+.os2 .s-carte small, .os2 .s-tuile small {display: block; padding: 0 5px; color: #8a8178;}
+.os2 .s-ph {display: block; aspect-ratio: 4/3; background: #f1ebe1 center/cover;}
+.os2 .s-comp {display: grid; place-content: center; text-align: center; border-style: dashed; border-color: #b08d57; padding: 8px 4px;}
+.os2 .s-pro {display: grid; grid-template-columns: 70px 1fr; gap: 8px; background: #fff; border: 1px solid #ece4d8; border-radius: 8px; overflow: hidden; font-size: 10px; align-items: center;}
+.os2 .s-pro b {display: block; font-family: "Playfair Display", Georgia, serif; font-weight: 400; font-size: 12px;}
+.os2 .s-pro small {color: #8a8178;}
+.os2 .s-nav {display: flex; gap: 10px; font-size: 8.5px; letter-spacing: .12em; text-transform: uppercase; padding: 6px 4px; border-bottom: 1px solid #ece4d8; white-space: nowrap; overflow: hidden;}
+.os2 .s-nav .on {color: #b08d57; font-weight: 700;}
+.os2 .s-panneau {display: grid; grid-template-columns: 1fr 110px; gap: 8px; background: #fff; border-radius: 10px; padding: 8px; position: relative;}
+.os2 .s-tuiles {position: relative; grid-template-columns: repeat(2, 1fr);}
+.os2 .s-tuiles > .cf-pas, .os2 .s-colonne > .cf-pas {position: absolute; top: -6px; left: -6px; z-index: 1;}
+.os2 .s-colonne {position: relative; background: #faf7f2; border-radius: 8px; padding: 8px; font-size: 9.5px; display: grid; gap: 6px; align-content: start;}
+.os2 .s-colonne p {margin: 0; color: #6b635b;}
+.os2 .s-colonne a {color: #b08d57; font-weight: 600;}
+.os2 .s-aide {margin: -4px 0 0; font-size: 10px; color: #8a8178; font-style: italic;}
+.os2 .s-pats {display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;}
+.os2 .s-pats div {background: #fff; border: 1px solid #ece4d8; border-radius: 8px; overflow: hidden; font-size: 9px; text-align: center; padding-bottom: 4px;}
+.os2 .s-pats b {display: block; font-weight: 400; font-family: "Playfair Display", Georgia, serif; padding: 3px 3px 0; line-height: 1.2;}
+.os2 .s-pats i {font-style: normal; color: #8a8178;}
+.os2 .s-carte-cad {border: 1px dashed #b08d57; background: #f6efe3; border-radius: 8px; padding: 8px; text-align: center; display: grid; gap: 2px; font-family: "Playfair Display", Georgia, serif; font-size: 11px;}
+.os2 .s-form {background: #fff; border: 1px solid #ece4d8; border-radius: 8px; padding: 8px; display: grid; gap: 3px; font-size: 10px;}
+.os2 .s-form span {font-size: 8px; letter-spacing: .14em; color: #8a8178; margin-top: 3px;}
+.os2 .s-form i {font-style: normal; border: 1px solid #ece4d8; background: #faf7f2; border-radius: 5px; padding: 3px 6px;}
+.os2 .s-form small {text-align: right; font-size: 8.5px; color: #8a8178;}
+.os2 .s-form label {display: flex; align-items: center; gap: 5px; margin-top: 4px;}
+.os2 .s-form label b {width: 11px; height: 11px; border: 1px solid #b08d57; border-radius: 2px; display: grid; place-items: center; font-size: 8px; color: #fff;}
+.os2 .s-form label b.on {background: #b08d57;}
+.os2 .s-carte-cad span {color: #b08d57;}
+.os2 .s-carte-cad small {color: #8a8178;}
+.os2 .s-carte-cad em {font-family: Inter, sans-serif; font-style: normal; font-size: 9px; color: #8a8178;}
+.os2 .f-champs {display: grid; gap: 4px; min-width: 0;}
+.os2 .f-champs input {border: 1px solid var(--bord); border-radius: var(--rayon-md); padding: 6px 10px; font-size: 14px; font-weight: 600; color: var(--fonce); width: 100%;}
+.os2 .f-champs input.petit {font-size: 12.5px; font-weight: 400; color: var(--texte);}
+.os2 .f-champs small {font-size: 12px; color: var(--gris);}
+.os2 .cf-liste-courte {display: flex; flex-wrap: wrap; gap: 6px;}
+.os2 .cf-liste-courte span {background: var(--fond); border-radius: 99px; padding: 4px 10px; font-size: 12.5px; color: var(--fonce);}
+.os2 .cf-liste-courte .off {opacity: .45; text-decoration: line-through;}
+@media (max-width: 1100px) {.os2 .cf-grille { grid-template-columns: 1fr; } .os2 .cf-cote { position: static; }}
+.os2 .cf-formats {display: grid;}
+.os2 .cf-format {display: grid; grid-template-columns: 56px 1fr auto auto; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--ligne);}
+.os2 .cf-format:first-child {border-top: 0; padding-top: 0;}
+.os2 .cf-format .vign {width: 56px; height: 56px; border-radius: 12px; overflow: hidden; background: var(--fond);}
+.os2 .cf-format .vign img {width: 100%; height: 100%; object-fit: cover;}
+.os2 .cf-format b {display: flex; align-items: center; gap: 8px; color: var(--fonce); font-size: 14.5px;}
+.os2 .cf-format small {font-size: 12.5px; color: var(--gris);}
+.os2 .cf-format.cachee .vign, .os2 .cf-format.cachee .f-nom, .os2 .cf-format.cachee .prix {opacity: .45;}
+.os2 .cf-format .prix input {width: 80px;}
+.os2 .note-bas {margin: 12px 0 0; font-size: 12.5px; color: var(--gris);}
+.os2 .sous-titre .compte {font-style: normal; font-weight: 600; color: var(--gris); margin-left: 6px; font-size: 12px;}
+.os2 .pats {display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px;}
+.os2 .pat {display: grid; grid-template-columns: 40px 1fr 22px; align-items: center; gap: 10px; text-align: left; border: 1px solid var(--ligne); background: var(--blanc); border-radius: 12px; padding: 8px 10px; opacity: .5; transition: opacity .2s, border-color .2s;}
+.os2 .pat.on {opacity: 1; border-color: var(--or-2);}
+.os2 .pat .vign {width: 40px; height: 40px; border-radius: 8px; overflow: hidden; background: var(--fond); display: block;}
+.os2 .pat .vign img {width: 100%; height: 100%; object-fit: cover;}
+.os2 .pat b {font-size: 13px; color: var(--fonce); font-weight: 600; line-height: 1.25;}
+.os2 .pat .ini {display: grid; place-items: center; height: 100%; font-family: "Playfair Display", Georgia, serif; color: var(--or-1); font-size: 16px;}
+.os2 .pat .coche {width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--bord); display: grid; place-items: center;}
+.os2 .pat.on .coche {background: var(--or-1); border-color: var(--or-1); color: #fff;}
+.os2 .pat .coche svg {width: 12px; height: 12px;}
+@media (max-width: 760px) {.os2 .cf-format { grid-template-columns: 48px 1fr auto; } .os2 .cf-format .inter, .os2 .cf-format .btn { grid-column: 2 / -1; justify-self: start; }}

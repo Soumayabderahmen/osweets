@@ -11,11 +11,14 @@ export function CarteCadeauForm({
   onActif,
   carte,
   onCarte,
+  max = CARTE_MESSAGE_MAX,
 }: {
   actif: boolean;
   onActif: (v: boolean) => void;
   carte: CarteCadeau;
   onCarte: (c: CarteCadeau) => void;
+  /** Longueur du message, réglée dans l'admin. */
+  max?: number;
 }) {
   const champ =
     "mt-1.5 w-full rounded-lg border border-beige bg-ivory px-3 py-2.5 text-[15px] text-charbon outline-none focus:border-gold";
@@ -54,14 +57,14 @@ export function CarteCadeauForm({
             Votre message
             <textarea
               value={carte.message}
-              maxLength={CARTE_MESSAGE_MAX}
+              maxLength={max}
               onChange={(e) => maj("message", e.target.value)}
               rows={3}
               placeholder="Joyeux anniversaire ! Avec toute mon affection…"
               className={`${champ} resize-y`}
             />
             <span className="mt-1 block text-right normal-case tracking-normal">
-              {CARTE_MESSAGE_MAX - carte.message.length} caractères restants
+              {Math.max(0, max - carte.message.length)} caractères restants
             </span>
           </label>
           <label className={etiquette}>

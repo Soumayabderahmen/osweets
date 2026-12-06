@@ -31,6 +31,9 @@ import {
 import { EcranProfil } from "./Profil";
 import { COLONNES_G, EcranGateaux, EcranMesure, EcranPagesGateaux } from "./Gateaux";
 import { listGateaux, type GateauxData } from "@/api/gateaux";
+import { listCoffrets, type CoffretsData } from "@/api/coffrets";
+import { appliquerCoffrets } from "@/lib/coffrets";
+import { EcranCarteCoffrets, EcranCoffrets, EcranPageCoffrets } from "./Coffrets";
 import type { AdminIdentity } from "@/api/auth";
 import { Ic, Toasts, V2Context, type Preset, type Toast } from "./ui";
 import "../admin.css";
@@ -55,6 +58,8 @@ type Ecran =
   | "profil"
   | "gpages"
   | "gmesure"
+  | "cfcarte"
+  | "cfpage"
   | Partie;
 
 /** Le menu de gauche suit le menu du site : chaque partie au même endroit. */
@@ -83,9 +88,18 @@ const SECTIONS: { titre: string; items: [Ecran, string, string, [Ecran, string][
           ["gmesure", "Sur mesure"],
         ],
       ],
-      ["coffrets", "coffret", "Coffrets"],
+      // Un coffret EST le cadeau : une seule entrée, un lien par coffret.
+      [
+        "coffrets",
+        "coffret",
+        "Coffrets & Cadeaux",
+        [
+          ["coffrets", "Coffrets"],
+          ["cfcarte", "Carte & emballage"],
+          ["cfpage", "Page Coffrets & Cadeaux"],
+        ],
+      ],
       ["sale", "plat", "Salé"],
-      ["cadeaux", "coeur", "Cadeaux"],
       ["evenements", "etoile", "Événements"],
     ],
   },
@@ -108,6 +122,7 @@ const SECTIONS: { titre: string; items: [Ecran, string, string, [Ecran, string][
 ];
 const PATISSERIE: Ecran[] = ["produits", "familles", "collections", "campagnes"];
 const GATEAUX: Ecran[] = ["gateaux", "gpages", "gmesure"];
+const COFFRETS: Ecran[] = ["coffrets", "cfcarte", "cfpage"];
 const NOMS: Record<Ecran, string> = {
   accueil: "Accueil",
   produits: "Produits",
@@ -118,6 +133,8 @@ const NOMS: Record<Ecran, string> = {
   gpages: "Pages du menu",
   gmesure: "Sur mesure",
   coffrets: "Coffrets",
+  cfcarte: "Carte & emballage",
+  cfpage: "Page Coffrets & Cadeaux",
   sale: "Salé",
   cadeaux: "Cadeaux",
   evenements: "Événements",
@@ -151,6 +168,14 @@ export function AdminV2({
       setGat(await listGateaux());
     } catch {
       setGat({ ok: false, pages: [], gateaux: [], config: null });
+    }
+  }, []);
+  const [cof, setCof] = useState<CoffretsData | null>(null);
+  const rechargerCof = useCallback(async () => {
+    try {
+      setCof(await listCoffrets());
+    } catch {
+      setCof({ ok: false, coffrets: [], config: null });
     }
   }, []);
   const [filtre, setFiltre] = useState<string | undefined>();
@@ -206,7 +231,8 @@ export function AdminV2({
   useEffect(() => {
     void recharger();
     void rechargerGat();
-  }, [recharger, rechargerGat]);
+    void rechargerCof();
+  }, [recharger, rechargerGat, rechargerCof]);
 
   const { setTiroir } = menu;
   const aller = useCallback(
@@ -266,6 +292,8 @@ export function AdminV2({
     aller,
     gat,
     rechargerGat,
+    cof,
+    rechargerCof,
     modifier: (row: ProductRow | null, preset?: Preset) =>
       setFenetre((f) => ({ row, preset, n: (f?.n ?? 0) + 1 })),
   };
@@ -273,6 +301,7 @@ export function AdminV2({
   const nouvelles = commandes.filter((c) => c.status === "nouvelle").length;
   const comptes: Record<string, number> = {
     gateaux: gat?.gateaux.length ?? 0,
+    coffrets: appliquerCoffrets(cof ?? undefined).length,
     gpages: gat?.pages.length ?? 0,
     produits: filterPatisserieRows(produits).filter((r) => !r.archived).length,
     familles: familles.length,
@@ -339,7 +368,20 @@ export function AdminV2({
     aller("gateaux");
     setColonneG(col);
   };
-  const nomEcran = NOMS[ecran];
+  // Sous « Coffrets » : un lien par coffret, qui ouvre sa fiche (« filtre » = nombre de pièces).
+  const formatsCoffrets = appliquerCoffrets(cof ?? undefined);
+  const coffretsMenu = formatsCoffrets.map((c) => ({
+    cle: String(c.pieces),
+    nom: c.nom.replace(/^Coffret\s+/i, ""),
+    n: c.pieces,
+    cache: !c.visible,
+  }));
+  const coffretOuvert =
+    ecran === "coffrets" && filtre
+      ? formatsCoffrets.find((c) => String(c.pieces) === filtre)
+      : undefined;
+  const nomEcran = coffretOuvert ? coffretOuvert.nom : NOMS[ecran];
+  const dansCof = COFFRETS.includes(ecran);
   const dansGat = GATEAUX.includes(ecran);
   const dansPat = PATISSERIE.includes(ecran);
 
@@ -371,6 +413,12 @@ export function AdminV2({
     <EcranPagesGateaux />
   ) : ecran === "gmesure" ? (
     <EcranMesure />
+  ) : ecran === "coffrets" ? (
+    <EcranCoffrets pieces={coffretOuvert ? coffretOuvert.pieces : null} />
+  ) : ecran === "cfcarte" ? (
+    <EcranCarteCoffrets />
+  ) : ecran === "cfpage" ? (
+    <EcranPageCoffrets />
   ) : ecran === "profil" ? (
     <EcranProfil admin={admin} onChange={onAdminChange} />
   ) : ecran === "reglages" ? (
@@ -424,6 +472,9 @@ export function AdminV2({
               colonnes={colonnesGateaux}
               colonne={colonneG}
               allerColonne={allerColonne}
+              coffrets={coffretsMenu}
+              coffret={ecran === "coffrets" ? (filtre ?? "") : ""}
+              allerCoffret={(cle) => aller("coffrets", cle)}
               onSignOut={onSignOut}
             />
           </nav>
@@ -442,7 +493,12 @@ export function AdminV2({
                         ["gateaux", "Gâteaux"],
                         [ecran, nomEcran],
                       ]
-                    : [[ecran, nomEcran]]
+                    : dansCof
+                      ? [
+                          ["coffrets", "Coffrets & Cadeaux"],
+                          [ecran, nomEcran],
+                        ]
+                      : [[ecran, nomEcran]]
               }
               titre={nomEcran}
               alertes={alertes}

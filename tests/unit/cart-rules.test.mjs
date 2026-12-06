@@ -450,13 +450,21 @@ test("acompte de 30 % sur les packs et gâteaux seulement", async () => {
     ]),
     73.8,
   );
-  assert.equal(acompteDuPanier([{ slug: "kaak", price: 20, quantity: 1, category: "orientale" }]), 0);
+  assert.equal(
+    acompteDuPanier([{ slug: "kaak", price: 20, quantity: 1, category: "orientale" }]),
+    0,
+  );
 });
 
 test("carte cadeau : le texte que lit l'atelier", async () => {
   const { texteCarte } = await import("../../src/lib/carte-cadeau.ts");
   assert.equal(
-    texteCarte({ pour: " Sarah ", message: "Joyeux anniversaire !", de: "Soumaya", sansPrix: true }),
+    texteCarte({
+      pour: " Sarah ",
+      message: "Joyeux anniversaire !",
+      de: "Soumaya",
+      sansPrix: true,
+    }),
     "Carte pour Sarah : « Joyeux anniversaire ! » — de Soumaya · sans prix dans le colis",
   );
   assert.equal(texteCarte({ pour: "", message: "", de: "", sansPrix: false }), "Carte");
@@ -464,4 +472,15 @@ test("carte cadeau : le texte que lit l'atelier", async () => {
     texteCarte({ pour: "A", message: "x".repeat(400), de: "", sansPrix: false }).length,
     "Carte pour A : « ".length + 150 + " »".length,
   );
+  // La longueur se règle dans l'admin (Coffrets & Cadeaux › Carte & emballage).
+  const long = { pour: "A", message: "x".repeat(400), de: "", sansPrix: false };
+  assert.equal(texteCarte(long, 100).length, "Carte pour A : « ".length + 100 + " »".length);
+  assert.equal(texteCarte(long, 200).length, "Carte pour A : « ".length + 200 + " »".length);
+  assert.equal(texteCarte(long, 999).length, "Carte pour A : « ".length + 200 + " »".length);
+});
+
+test("une carte vide suit le réglage « sans prix » de l'admin", async () => {
+  const { carteVide } = await import("../../src/lib/carte-cadeau.ts");
+  assert.equal(carteVide().sansPrix, true);
+  assert.equal(carteVide(false).sansPrix, false);
 });

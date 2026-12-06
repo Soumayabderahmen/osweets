@@ -1,3 +1,4 @@
+import type { CoffretsData } from "@/api/coffrets";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import type { ProductRow } from "@/lib/catalog";
 import type { Contexte } from "../core";
@@ -106,6 +107,9 @@ export interface V2 {
   /** La partie Gâteaux (migration 034), et son rechargement. */
   gat: GateauxData | null;
   rechargerGat: () => Promise<void>;
+  /** La partie Coffrets & Cadeaux (migration 036), et son rechargement. */
+  cof: CoffretsData | null;
+  rechargerCof: () => Promise<void>;
 }
 
 export interface Preset {

@@ -10,25 +10,14 @@ import { toast } from "sonner";
 import { useCatalog, useEtatBase } from "@/lib/catalog";
 import { PatisserieIndisponible } from "@/components/patisserie/Indisponible";
 import { formatPrice, useShop } from "@/lib/shop-store";
-import { boxPrice } from "@/lib/coffret";
 import { isPatisserieTunisienne, isPublished } from "@/lib/patisserie";
 import composerHero from "@/assets/composer-hero.jpg";
 import imgBandeau from "@/assets/coffret-or-croissants-pistache.jpg";
-import { COFFRETS } from "@/lib/coffrets";
+import { useCoffrets } from "@/lib/coffrets";
 import { ProductImage } from "@/components/ProductImage";
 import { Reveal } from "@/components/Reveal";
 
-const SIZES = [6, 12, 18, 24, 36, 48] as const;
-
 /** Libellés sans le mot « Coffret » — il est ajouté à l'affichage. */
-const BOXES: Record<number, { label: string; tagline: string }> = {
-  6: { label: "Dégustation", tagline: "Petit format" },
-  12: { label: "Découverte", tagline: "Le plus offert" },
-  18: { label: "Partage", tagline: "À partager" },
-  24: { label: "Prestige", tagline: "Signature" },
-  36: { label: "Réception", tagline: "Réceptions" },
-  48: { label: "Royal", tagline: "Grand format" },
-};
 
 const STEPS = ["Format", "Pâtisseries", "Récapitulatif"] as const;
 
@@ -73,7 +62,9 @@ function Page() {
   const [picks, setPicks] = useState<Record<string, number>>({});
   // Chaque coffret peut s'offrir : une carte avec le prénom et le message (offerte).
   const [cadeau, setCadeau] = useState(false);
-  const [carte, setCarte] = useState<CarteCadeau>(carteVide);
+  // Les coffrets, la carte cadeau et l'emballage : réglés dans l'admin (Coffrets & Cadeaux).
+  const { enLigne, config } = useCoffrets();
+  const [carte, setCarte] = useState<CarteCadeau>(() => carteVide(config.carte.sansPrix));
   const [giftWrap, setGiftWrap] = useState(false);
 
   // L'adresse fait foi : /composer?size=12 ouvre directement l'étape « Pâtisseries ».
@@ -108,9 +99,23 @@ function Page() {
    * il n'y a rien à proposer — et surtout rien à facturer sur la foi d'un
    * ancien prix.
    */
-  const chosen = size ? { pieces: size, ...BOXES[size], price: boxPrice(size) } : null;
-  // Le bandeau nomme le coffret choisi (photo et phrase du menu Coffrets & Cadeaux).
-  const formatChoisi = COFFRETS.find((c) => c.pieces === size);
+  // Un coffret caché dans l'admin ne se compose plus, même par son adresse.
+  const formatChoisi = enLigne.find((c) => c.pieces === size);
+  const chosen = formatChoisi
+    ? {
+        pieces: formatChoisi.pieces,
+        label: formatChoisi.nom.replace(/^Coffret\s+/i, ""),
+        tagline: formatChoisi.vedette ? "Le plus offert" : `${formatChoisi.pieces} pièces`,
+        price: formatChoisi.prix,
+      }
+    : null;
+  // Les pâtisseries retirées de ce coffret dans l'admin ne sont pas proposées.
+  const proposees = useMemo(
+    () => (formatChoisi ? eligible.filter((p) => !formatChoisi.exclus.includes(p.slug)) : eligible),
+    [eligible, formatChoisi],
+  );
+  const offreCarte = config.carte.proposee;
+  const offreEmballage = config.emballage;
   const totalSelected = useMemo(() => Object.values(picks).reduce((a, b) => a + b, 0), [picks]);
   const filled = !!chosen && totalSelected === chosen.pieces;
 
@@ -119,14 +124,16 @@ function Page() {
       Object.entries(picks)
         .filter(([, q]) => q > 0)
         .map(([slug, q]) => {
-          const p = eligible.find((x) => x.slug === slug);
+          const p = proposees.find((x) => x.slug === slug);
           return p ? `${p.name} ×${q}` : null;
         })
         .filter(Boolean) as string[],
-    [picks, eligible],
+    [picks, proposees],
   );
 
-  const totalPrice = (chosen?.price ?? 0) + (giftWrap ? giftWrapPrice : 0);
+  const avecEmballage = offreEmballage && giftWrap;
+  const avecCarte = offreCarte && cadeau;
+  const totalPrice = (chosen?.price ?? 0) + (avecEmballage ? giftWrapPrice : 0);
 
   const pickSize = (pieces: number) => {
     setSize(pieces);
@@ -155,7 +162,7 @@ function Page() {
       slug: `box-${chosen.pieces}`,
       // La composition distingue deux coffrets d'un même format dans le panier.
       // Deux coffrets offerts à deux personnes différentes restent deux lignes.
-      variantId: `${composition}${giftWrap ? "|ecrin" : ""}${cadeau ? `|carte:${texteCarte(carte)}` : ""}`,
+      variantId: `${composition}${avecEmballage ? "|ecrin" : ""}${avecCarte ? `|carte:${texteCarte(carte, config.carte.max)}` : ""}`,
       variantLabel: composition,
       name: `Coffret ${chosen.label} (${chosen.pieces} pièces)`,
       // Sans l'écrin : le panier l'ajoute lui-même via `gift.wrap` (giftTotal).
@@ -164,8 +171,11 @@ function Page() {
       image: composerHero,
       unit: "coffret",
       gift:
-        giftWrap || cadeau
-          ? { wrap: giftWrap || undefined, message: cadeau ? texteCarte(carte) : undefined }
+        avecEmballage || avecCarte
+          ? {
+              wrap: avecEmballage || undefined,
+              message: avecCarte ? texteCarte(carte, config.carte.max) : undefined,
+            }
           : undefined,
     });
     if (ok) toast.success(`Coffret ${chosen.label} ajouté au panier`);
@@ -265,8 +275,8 @@ function Page() {
           </p>
           {!size && <p className="mb-6 text-sm text-charbon-soft/70">Aucun format sélectionné</p>}
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 lg:gap-6">
-            {SIZES.map((pieces, i) => {
-              const box = BOXES[pieces];
+            {enLigne.map((box, i) => {
+              const pieces = box.pieces;
               const selected = size === pieces;
               return (
                 <Reveal key={pieces} delay={(i % 3) * 0.04}>
@@ -278,8 +288,8 @@ function Page() {
                   >
                     <div className="relative aspect-[4/3] bg-sable">
                       <img
-                        src={composerHero}
-                        alt={`Coffret ${box.label}`}
+                        src={box.image}
+                        alt={box.nom}
                         loading="lazy"
                         className="absolute inset-0 h-full w-full object-cover"
                       />
@@ -292,11 +302,11 @@ function Page() {
                     <div className="flex items-center justify-between p-5">
                       <div>
                         <p className="text-[10px] uppercase tracking-[0.18em] text-gold">
-                          {box.tagline}
+                          {box.vedette ? "Le plus offert" : `${pieces} pièces`}
                         </p>
-                        <p className="mt-1 font-display text-lg text-charbon">{pieces} pièces</p>
+                        <p className="mt-1 font-display text-lg text-charbon">{box.nom}</p>
                       </div>
-                      <span className="text-sm text-charbon">dès {boxPrice(pieces)} €</span>
+                      <span className="text-sm text-charbon">dès {formatPrice(box.prix)}</span>
                     </div>
                   </button>
                 </Reveal>
@@ -324,7 +334,7 @@ function Page() {
               </button>
               <h2 className="font-display text-3xl text-charbon">Garnissez votre coffret</h2>
               <p className="mt-1 text-charbon-soft">
-                Coffret {chosen.label} — {chosen.pieces} pièces · dès {chosen.price} €
+                Coffret {chosen.label} — {chosen.pieces} pièces · dès {formatPrice(chosen.price)}
               </p>
             </div>
             <div className="text-right">
@@ -340,13 +350,13 @@ function Page() {
             </div>
           </div>
 
-          {eligible.length === 0 ? (
+          {proposees.length === 0 ? (
             <p className="py-10 text-center text-sm text-charbon-soft">
               Aucune pâtisserie éligible au coffret n'est disponible pour le moment.
             </p>
           ) : (
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
-              {eligible.map((p) => {
+              {proposees.map((p) => {
                 const q = picks[p.slug] ?? 0;
                 // Coffret plein : tous les « + » se désactivent, même sur les pièces déjà choisies.
                 const maxed = totalSelected >= chosen.pieces;
@@ -445,28 +455,33 @@ function Page() {
             </div>
 
             <div className="mt-6 space-y-4">
-              <CarteCadeauForm
-                actif={cadeau}
-                onActif={setCadeau}
-                carte={carte}
-                onCarte={setCarte}
-              />
-              <label className="flex cursor-pointer items-start gap-3">
-                <input
-                  type="checkbox"
-                  checked={giftWrap}
-                  onChange={(e) => setGiftWrap(e.target.checked)}
-                  className="mt-1 accent-gold"
+              {offreCarte && (
+                <CarteCadeauForm
+                  actif={cadeau}
+                  onActif={setCadeau}
+                  carte={carte}
+                  onCarte={setCarte}
+                  max={config.carte.max}
                 />
-                <span className="text-sm text-charbon">
-                  <span className="inline-flex items-center gap-1.5 font-medium">
-                    <Gift className="h-4 w-4 text-gold" /> Emballage premium
+              )}
+              {offreEmballage && (
+                <label className="flex cursor-pointer items-start gap-3">
+                  <input
+                    type="checkbox"
+                    checked={giftWrap}
+                    onChange={(e) => setGiftWrap(e.target.checked)}
+                    className="mt-1 accent-gold"
+                  />
+                  <span className="text-sm text-charbon">
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                      <Gift className="h-4 w-4 text-gold" /> Emballage premium
+                    </span>
+                    <span className="block text-charbon-soft">
+                      Écrin signé Ö' Sweets (+{formatPrice(giftWrapPrice)})
+                    </span>
                   </span>
-                  <span className="block text-charbon-soft">
-                    Écrin signé Ö' Sweets (+{formatPrice(giftWrapPrice)})
-                  </span>
-                </span>
-              </label>
+                </label>
+              )}
             </div>
           </div>
 
@@ -478,9 +493,9 @@ function Page() {
                   <span>
                     Coffret {chosen.label} ({chosen.pieces} pièces)
                   </span>
-                  <span>{chosen.price} €</span>
+                  <span>{formatPrice(chosen.price)}</span>
                 </div>
-                {giftWrap && (
+                {avecEmballage && (
                   <div className="flex justify-between text-charbon">
                     <span>Emballage cadeau premium</span>
                     <span>{formatPrice(giftWrapPrice)}</span>

@@ -17,12 +17,19 @@ export interface CarteCadeau {
 export const CARTE_MESSAGE_MAX = 150;
 export const CARTE_NOM_MAX = 40;
 
-export const carteVide = (): CarteCadeau => ({ pour: "", message: "", de: "", sansPrix: true });
+/** `sansPrix` : coché d'avance ou non, selon le réglage de l'admin. */
+export const carteVide = (sansPrix = true): CarteCadeau => ({
+  pour: "",
+  message: "",
+  de: "",
+  sansPrix,
+});
 
 /** Le texte que lit l'atelier, par exemple « Pour Sarah : « Joyeux anniversaire ! » — de Soumaya · sans prix ». */
-export function texteCarte(c: CarteCadeau): string {
+export function texteCarte(c: CarteCadeau, max = CARTE_MESSAGE_MAX): string {
   const pour = c.pour.trim().slice(0, CARTE_NOM_MAX);
-  const message = c.message.trim().slice(0, CARTE_MESSAGE_MAX);
+  // La longueur se règle dans l'admin (100, 150 ou 200 caractères).
+  const message = c.message.trim().slice(0, Math.min(max, 200));
   const de = c.de.trim().slice(0, CARTE_NOM_MAX);
   const parts = [
     `Carte${pour ? ` pour ${pour}` : ""}${message ? ` : « ${message} »` : ""}`,

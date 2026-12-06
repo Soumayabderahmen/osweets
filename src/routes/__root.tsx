@@ -103,6 +103,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         .ensureQueryData({ queryKey: ["gateaux"], queryFn: () => listGateaux(), staleTime: 60_000 })
         .catch(() => null),
     );
+    // Coffrets & Cadeaux (migration 036) : le menu du haut en a besoin sur chaque page.
+    const coffrets = import("@/api/coffrets").then(({ listCoffrets }) =>
+      context.queryClient
+        .ensureQueryData({
+          queryKey: ["coffrets"],
+          queryFn: () => listCoffrets(),
+          staleTime: 60_000,
+        })
+        .catch(() => null),
+    );
     const [catalogue, collections, settings, banners, seasons, families] = await Promise.all([
       context.queryClient.ensureQueryData({
         queryKey: ["catalogue"],
@@ -137,8 +147,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ]);
     // Retournées, donc sérialisées vers le navigateur : c'est ce qui permet
     // aux deux rendus de partir du même état (voir `RootComponent`).
-    await gateaux;
-    await gateaux;
+    await Promise.all([gateaux, coffrets]);
     return { catalogue, collections, settings, banners, seasons, families };
   },
   head: () => ({
