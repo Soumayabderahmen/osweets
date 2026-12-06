@@ -500,11 +500,8 @@ export function EcranCommandes({ ctx }: { ctx: Contexte }) {
                     <span>
                       {i.quantity} × {i.name}
                       {i.variant_label && <small>{i.variant_label}</small>}
-                      {i.gift_wrap && (
-                        <small>
-                          Emballage cadeau{i.gift_message ? ` : « ${i.gift_message} »` : ""}
-                        </small>
-                      )}
+                      {i.gift_wrap && <small>Emballage cadeau</small>}
+                      {i.gift_message && <small>{i.gift_message}</small>}
                       {!i.price_verified && <small className="alerte">Prix à vérifier</small>}
                     </span>
                     <b>{euro(i.line_total)}</b>

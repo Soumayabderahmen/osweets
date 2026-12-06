@@ -205,7 +205,8 @@ export const createOrder = createServerFn({ method: "POST" })
         unitPrice,
         verified,
         giftWrap: Boolean(line.giftWrap),
-        giftMessage: clip(line.giftMessage, 150),
+        // Carte cadeau : pour qui, message (150), de qui, « sans prix ».
+        giftMessage: clip(line.giftMessage, 320),
         trackStock: Boolean(row && !row.stock_unlimited),
       };
     });

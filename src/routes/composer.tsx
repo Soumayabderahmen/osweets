@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { CarteCadeauForm } from "@/components/CarteCadeauForm";
+import { carteVide, texteCarte, type CarteCadeau } from "@/lib/carte-cadeau";
 import { SITE, breadcrumb, jsonLdScript } from "@/lib/seo";
 import { useEffect, useMemo, useState } from "react";
 import { Check, Plus, Minus, ArrowRight, ArrowLeft, Gift, ChevronRight } from "lucide-react";
@@ -67,7 +69,9 @@ function Page() {
   const [size, setSize] = useState<number | null>(sizeParam ? Number(sizeParam) : null);
   const [step, setStep] = useState<1 | 2 | 3>(sizeParam ? 2 : 1);
   const [picks, setPicks] = useState<Record<string, number>>({});
-  const [giftMessage, setGiftMessage] = useState("");
+  // Chaque coffret peut s'offrir : une carte avec le prénom et le message (offerte).
+  const [cadeau, setCadeau] = useState(false);
+  const [carte, setCarte] = useState<CarteCadeau>(carteVide);
   const [giftWrap, setGiftWrap] = useState(false);
 
   // L'adresse fait foi : /composer?size=12 ouvre directement l'étape « Pâtisseries ».
@@ -143,7 +147,8 @@ function Page() {
     const ok = addToCart({
       slug: `box-${chosen.pieces}`,
       // La composition distingue deux coffrets d'un même format dans le panier.
-      variantId: `${composition}${giftWrap ? "|cadeau" : ""}`,
+      // Deux coffrets offerts à deux personnes différentes restent deux lignes.
+      variantId: `${composition}${giftWrap ? "|ecrin" : ""}${cadeau ? `|carte:${texteCarte(carte)}` : ""}`,
       variantLabel: composition,
       name: `Coffret ${chosen.label} (${chosen.pieces} pièces)`,
       // Sans l'écrin : le panier l'ajoute lui-même via `gift.wrap` (giftTotal).
@@ -151,7 +156,10 @@ function Page() {
       contents: Object.keys(picks),
       image: composerHero,
       unit: "coffret",
-      gift: giftWrap ? { wrap: true, message: giftMessage || undefined } : undefined,
+      gift:
+        giftWrap || cadeau
+          ? { wrap: giftWrap || undefined, message: cadeau ? texteCarte(carte) : undefined }
+          : undefined,
     });
     if (ok) toast.success(`Coffret ${chosen.label} ajouté au panier`);
   };
@@ -169,9 +177,15 @@ function Page() {
             </Link>
             <ChevronRight className="h-3 w-3 text-charbon-soft/50" />
           </li>
+          <li className="flex items-center gap-1">
+            <Link to="/cadeaux" className="transition-colors hover:text-gold">
+              Coffrets &amp; Cadeaux
+            </Link>
+            <ChevronRight className="h-3 w-3 text-charbon-soft/50" />
+          </li>
           <li>
             <span className="text-charbon" aria-current="page">
-              Coffrets
+              Composer mon coffret
             </span>
           </li>
         </ol>
@@ -417,18 +431,12 @@ function Page() {
             </div>
 
             <div className="mt-6 space-y-4">
-              <label className="block">
-                <span className="text-xs uppercase tracking-[0.15em] text-charbon-soft">
-                  Message cadeau (facultatif)
-                </span>
-                <textarea
-                  value={giftMessage}
-                  onChange={(e) => setGiftMessage(e.target.value)}
-                  rows={3}
-                  placeholder="Un petit mot à glisser dans le coffret…"
-                  className="mt-2 w-full rounded-xl border border-beige bg-white px-4 py-3 text-sm text-charbon outline-none focus:border-gold"
-                />
-              </label>
+              <CarteCadeauForm
+                actif={cadeau}
+                onActif={setCadeau}
+                carte={carte}
+                onCarte={setCarte}
+              />
               <label className="flex cursor-pointer items-start gap-3">
                 <input
                   type="checkbox"
@@ -438,7 +446,7 @@ function Page() {
                 />
                 <span className="text-sm text-charbon">
                   <span className="inline-flex items-center gap-1.5 font-medium">
-                    <Gift className="h-4 w-4 text-gold" /> C'est un cadeau — emballage premium
+                    <Gift className="h-4 w-4 text-gold" /> Emballage premium
                   </span>
                   <span className="block text-charbon-soft">
                     Écrin signé Ö' Sweets (+{formatPrice(giftWrapPrice)})

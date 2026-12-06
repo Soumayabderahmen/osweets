@@ -730,6 +730,12 @@ function Page() {
                     {cartPackaging(c)}
                   </span>
                 )}
+                {/* La carte cadeau : la cliente relit ce que l'atelier écrira. */}
+                {c.gift?.message && (
+                  <span className="mt-1 block text-xs italic text-charbon-soft">
+                    {c.gift.message}
+                  </span>
+                )}
               </span>
               <span>{formatPrice(lineUnitPrice(c) * c.quantity)}</span>
               <div className="w-full flex items-center gap-1">

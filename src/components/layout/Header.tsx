@@ -3,6 +3,8 @@ import { Heart, ShoppingBag, User, Menu, X, ChevronDown, ArrowUpRight } from "lu
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useShop } from "@/lib/shop-store";
+import { COFFRETS } from "@/lib/coffrets";
+import { formatPrice } from "@/lib/shop-store";
 import { useCollections } from "@/lib/collections";
 import { useCatalog } from "@/lib/catalog";
 import { useGateauxMenu } from "@/lib/gateaux";
@@ -10,17 +12,10 @@ import { saleShortLine, useSaleProducts } from "@/lib/sale";
 import { useSeasonKeys } from "@/lib/seasons-hook";
 import { usePageBanner } from "@/lib/banners";
 import { patisserieMenuGroups } from "@/lib/patisserie-menu";
-import {
-  COOKIES_LOCATION,
-  SEASONAL_COLLECTION,
-  FEATURES,
-  PICKUP_BY_APPOINTMENT_ENABLED,
-} from "@/config/site";
+import { COOKIES_LOCATION, FEATURES, PICKUP_BY_APPOINTMENT_ENABLED } from "@/config/site";
 
 // Visuals (real Ö' Sweets photos)
-import imgCoffretMignardises from "@/assets/coffret-or-mignardises-chocolat.jpg";
 import imgMignardisesMariage from "@/assets/mignardises-tulle-mariage.jpg";
-import imgAidCollection from "@/assets/collection-aid-eid-mubarak.jpg";
 // imgPastillesPistache retiré : plus utilisé après masquage de la carte Gâteaux placeholder.
 // NOTE: pas de photo confirmée pour "sables-tartinable-fond" ni "plateau-noir-assortiment-large"
 // ni "collection-aid-plateau-detail" ni "plateau-or-amandes-detail" — placeholder utilisé.
@@ -37,6 +32,8 @@ type NavEntry = {
   cards?: MegaCard[];
   extraBlock?: { title: string; text: string; ctaLabel: string; to: string; image?: string };
   bottomCta?: BottomCta;
+  /** Panneau en vignettes photo (Coffrets & Cadeaux) au lieu des colonnes, sur ordinateur. */
+  coffrets?: boolean;
 };
 
 // ─────────────────────────────────────────────────────────────
@@ -118,33 +115,18 @@ const gateauxCols: MegaCol[] = [
 // ─────────────────────────────────────────────────────────────
 const coffretsCols: MegaCol[] = [
   {
-    title: "Petits formats",
-    items: [
-      { to: "/composer?size=%226%22", label: "Coffret Dégustation · 6 pièces" },
-      { to: "/composer?size=%2212%22", label: "Coffret Découverte · 12 pièces" },
-      { to: "/composer", label: "Voir les petits coffrets →", highlight: true },
-    ],
+    title: "Nos coffrets",
+    items: COFFRETS.map((c) => ({ to: c.href, label: `${c.nom} · ${c.pieces} pièces` })),
   },
   {
-    title: "Coffrets Signature",
-    items: [
-      { to: "/composer?size=%2218%22", label: "Coffret Partage · 18 pièces" },
-      { to: "/composer?size=%2224%22", label: "Coffret Prestige · 24 pièces" },
-      { to: "/composer?size=%2236%22", label: "Coffret Réception · 36 pièces" },
-      { to: "/composer?size=%2248%22", label: "Coffret Royal · 48 pièces" },
-      { to: "/composer", label: "Découvrir les coffrets Signature →", highlight: true },
-    ],
+    title: "Sur mesure",
+    items: [{ to: "/composer", label: "Composer mon coffret" }],
   },
   {
-    title: "Composer mon coffret",
+    title: "Professionnels",
     items: [
-      { to: "/composer", label: "Coffrets assortis" },
-      { to: "/composer", label: "Choisir le format" },
-      { to: "/composer", label: "Choisir les variétés" },
-      ...(FEATURES.giftMessage
-        ? [{ to: "/composer", label: "Ajouter un message personnalisé" }]
-        : []),
-      { to: "/composer", label: "Composer mon coffret →", highlight: true },
+      { to: "/evenements/entreprise", label: "Cadeaux d'entreprise" },
+      { to: "/offre-professionnelle", label: "Demander une offre →", highlight: true },
     ],
   },
 ];
@@ -187,58 +169,6 @@ function useSaleMenu(): { cols: MegaCol[]; cards: MegaCard[] } {
 // ─────────────────────────────────────────────────────────────
 // Menu 5 — Cadeaux
 // ─────────────────────────────────────────────────────────────
-const cadeauxCols: MegaCol[] = [
-  {
-    title: "Occasions d'offrir",
-    items: [
-      { to: "/cadeaux/anniversaire", label: "Cadeau d'anniversaire" },
-      { to: "/cadeaux/naissance", label: "Cadeau de naissance" },
-      { to: "/cadeaux/remerciement", label: "Cadeau de remerciement" },
-      { to: "/cadeaux/maitre-maitresse", label: "Maître & Maîtresse" },
-    ],
-  },
-  {
-    title: "Fêtes",
-    items: [
-      { to: "/cadeaux/fete-des-meres", label: "Fête des Mères" },
-      { to: "/cadeaux/fete-des-peres", label: "Fête des Pères" },
-    ],
-  },
-  {
-    title: "Professionnels",
-    items: [
-      { to: "/evenements/entreprise", label: "Cadeaux d'entreprise" },
-      { to: "/composer", label: "Coffrets personnalisés" },
-      {
-        to: "/offre-professionnelle",
-        label: "Demander une offre professionnelle →",
-        highlight: true,
-      },
-    ],
-  },
-];
-
-// Bloc saisonnier — dérivé de SEASONAL_COLLECTION (jamais automatique)
-function seasonalBlock(): NavEntry["extraBlock"] | undefined {
-  if (SEASONAL_COLLECTION === "ramadan") {
-    return {
-      title: "Collection Ramadan",
-      text: "Douceurs de saison, à commander à l'avance.",
-      ctaLabel: "Découvrir",
-      to: "/evenements/ramadan",
-    };
-  }
-  if (SEASONAL_COLLECTION === "aid") {
-    return {
-      title: "Collection Aïd",
-      text: "Une sélection soignée pour célébrer l'Aïd.",
-      ctaLabel: "Découvrir",
-      to: "/evenements/aid",
-      image: imgAidCollection,
-    };
-  }
-  return undefined;
-}
 
 // ─────────────────────────────────────────────────────────────
 // Menu 6 — Événements
@@ -290,30 +220,18 @@ const NAV_BASE: NavEntry[] = [
     bottomCta: { label: "Voir tous les gâteaux →", to: "/gateaux" },
   },
   {
-    label: "Coffrets",
-    to: "/composer",
+    // Coffrets et cadeaux ne font qu'un : chaque coffret s'offre, avec une carte.
+    label: "Coffrets & Cadeaux",
+    to: "/cadeaux",
     cols: coffretsCols,
-    card: {
-      image: imgCoffretMignardises,
-      title: "Votre coffret, votre sélection",
-      text: "Choisissez vos pâtisseries préférées et composez un coffret personnalisé.",
-      cta: "Je compose mon coffret",
-      to: "/composer",
-    },
-    bottomCta: { label: "Voir tous les coffrets →", to: "/composer" },
+    coffrets: true,
+    bottomCta: { label: "Voir tous les coffrets →", to: "/cadeaux" },
   },
   {
     label: "Salé",
     to: "/sale",
     // Colonnes et cartes : les plateaux de l'admin (voir useSaleMenu).
     bottomCta: { label: "Voir les plateaux salés →", to: "/sale" },
-  },
-  {
-    label: "Cadeaux",
-    to: "/cadeaux",
-    cols: cadeauxCols,
-    extraBlock: seasonalBlock(),
-    bottomCta: { label: "Découvrir toutes nos idées cadeaux →", to: "/cadeaux" },
   },
   {
     label: "Événements",
@@ -586,9 +504,19 @@ export function Header() {
             className={`max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-beige bg-white shadow-[0_30px_70px_-25px_rgba(42,35,32,0.28)] ${
               isPatisserie ? "animate-fade-up" : "animate-in fade-in duration-150"
             }`}
-            style={{ width: isPatisserie ? (current.card?.image ? 580 : 388) : 780 }}
+            style={{
+              width: isPatisserie
+                ? current.card?.image
+                  ? 580
+                  : 388
+                : current.coffrets
+                  ? 860
+                  : 780,
+            }}
           >
-            {isPatisserie ? (
+            {current.coffrets ? (
+              <PanneauCoffrets fermer={() => setHovered(null)} bas={current.bottomCta} />
+            ) : isPatisserie ? (
               <div
                 data-testid="patisserie-mega-menu"
                 className="grid"
@@ -960,5 +888,97 @@ export function Header() {
           document.body,
         )}
     </header>
+  );
+}
+
+/** Le menu Coffrets & Cadeaux sur ordinateur : les coffrets en vignettes, le reste à droite. */
+function PanneauCoffrets({ fermer, bas }: { fermer: () => void; bas?: BottomCta }) {
+  const lienDroite = (to: string, label: string) => (
+    <Link
+      to={to}
+      onClick={fermer}
+      className="group flex items-center justify-between gap-2 py-2 text-[15px] normal-case tracking-normal text-charbon transition-colors hover:text-gold"
+    >
+      {label}
+      <ArrowUpRight className="h-4 w-4 shrink-0 text-charbon-soft/40 transition-colors group-hover:text-gold" />
+    </Link>
+  );
+  const titre = (t: string) => (
+    <h3 className="mb-2 font-display text-[10px] uppercase tracking-[0.22em] text-gold">{t}</h3>
+  );
+  return (
+    <div data-testid="coffrets-mega-menu" className="grid grid-cols-[1fr_260px]">
+      <div className="px-7 py-6">
+        <h3 className="mb-4 font-display text-[10px] uppercase tracking-[0.22em] text-gold">
+          Nos coffrets
+        </h3>
+        <div className="grid grid-cols-3 gap-3.5">
+          {COFFRETS.map((c) => (
+            <Link
+              key={c.pieces}
+              to={c.href}
+              onClick={fermer}
+              className="block overflow-hidden rounded-xl border border-beige bg-ivory normal-case tracking-normal transition hover:-translate-y-0.5 hover:border-gold"
+            >
+              <img
+                src={c.image}
+                alt=""
+                loading="lazy"
+                className="aspect-[16/10] w-full object-cover"
+              />
+              <span className="grid gap-0.5 px-3 pb-3 pt-2">
+                <span className="font-display text-base text-charbon">
+                  {c.nom.replace("Coffret ", "")}
+                </span>
+                <span className="text-xs text-charbon-soft">
+                  {c.pieces} pièces · {formatPrice(c.prix)}
+                </span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      </div>
+      <div className="grid content-start gap-5 border-l border-beige px-6 py-6">
+        <Link
+          to="/composer"
+          onClick={fermer}
+          className="flex gap-2.5 rounded-xl bg-sable p-3.5 normal-case tracking-normal"
+        >
+          <Heart className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+          <span className="grid gap-1">
+            <span className="text-sm font-medium text-charbon">Tous nos coffrets s'offrent</span>
+            <span className="text-[12.5px] leading-snug text-charbon-soft">
+              Carte offerte, avec le prénom et votre message écrit à la main.
+            </span>
+          </span>
+        </Link>
+        <div>
+          {titre("Sur mesure")}
+          {lienDroite("/composer", "Composer mon coffret")}
+        </div>
+        <div>
+          {titre("Professionnels")}
+          {lienDroite("/evenements/entreprise", "Cadeaux d'entreprise")}
+          <Link
+            to="/offre-professionnelle"
+            onClick={fermer}
+            className="mt-1 inline-block border-b border-gold/40 pb-0.5 text-sm font-medium normal-case tracking-normal text-gold"
+          >
+            Demander une offre →
+          </Link>
+        </div>
+      </div>
+      {bas && (
+        <div className="col-span-2 flex justify-end border-t border-beige bg-sand/40 px-8 py-3">
+          <Link
+            to={bas.to}
+            onClick={fermer}
+            className="text-[11px] uppercase tracking-[0.28em] text-gold hover:text-charbon"
+          >
+            {bas.label}
+          </Link>
+        </div>
+      )}
+    </div>
   );
 }

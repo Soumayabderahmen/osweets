@@ -1151,6 +1151,9 @@ function FenetreCommande({ c, onClose }: { c: OrderRow; onClose: () => void }) {
                   {l.quantity} × {l.name}
                   {l.variant_label ? ` · ${l.variant_label}` : ""}
                   {l.gift_wrap ? " · emballage cadeau" : ""}
+                  {l.gift_message ? (
+                    <small className="carte-cadeau"> · {l.gift_message}</small>
+                  ) : null}
                 </span>
                 <b>{euro(Number(l.line_total))}</b>
               </div>

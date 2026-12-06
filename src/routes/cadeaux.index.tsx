@@ -1,17 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SITE, breadcrumb, jsonLdScript } from "@/lib/seo";
-import { giftCategories } from "@/data/products";
-import { ImmersiveCard } from "@/components/ImmersiveCard";
-import { usePageBannerImage } from "@/lib/banners";
+import { Heart } from "lucide-react";
+import { PhotoBanner } from "@/components/CategoryPage";
+import { CarteUnivers, FilAriane, TitreSection } from "@/components/Univers";
+import { COFFRETS, IMAGE_COFFRETS } from "@/lib/coffrets";
+import { formatPrice } from "@/lib/shop-store";
+import imgComposer from "@/assets/coffret-or-mignardises-chocolat.jpg";
 
 export const Route = createFileRoute("/cadeaux/")({
   head: () => ({
     meta: [
-      { title: "Cadeaux & Coffrets — Ö' Sweets" },
+      { title: "Coffrets & Cadeaux — Ö' Sweets" },
       {
         name: "description",
         content:
-          "Coffrets pour toutes les occasions : Maître & Maîtresse, naissance, remerciement, Aïd, Fête des Mères, Ramadan, anniversaire, entreprise.",
+          "Coffrets de pâtisseries tunisiennes de 6 à 48 pièces, à composer et à offrir avec une carte et votre message. Cadeaux d'entreprise sur devis.",
       },
     ],
     links: [{ rel: "canonical", href: `${SITE.url}/cadeaux` }],
@@ -19,7 +22,7 @@ export const Route = createFileRoute("/cadeaux/")({
       jsonLdScript(
         breadcrumb([
           { name: "Accueil", path: "/" },
-          { name: "Cadeaux & Coffrets", path: "/cadeaux" },
+          { name: "Coffrets & Cadeaux", path: "/cadeaux" },
         ]),
       ),
     ],
@@ -28,51 +31,67 @@ export const Route = createFileRoute("/cadeaux/")({
 });
 
 function Page() {
-  // Visuel piloté depuis le back-office (page « cadeaux »).
-  const banniere = usePageBannerImage("cadeaux");
+  // Un coffret EST le cadeau : la page présente les formats, puis le sur-mesure et le pro.
+  let n = 0;
   return (
-    <div className="bg-ivory">
-      {/* HERO */}
-      <section className="relative h-[55vh] min-h-[420px] overflow-hidden bg-charbon">
-        {/* Sans visuel enregistré, le dégradé suffit — pas de balise vide. */}
-        {banniere && (
-          <img
-            src={banniere}
-            alt="Coffrets cadeaux"
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/55 to-black/75" />
-        <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-6">
-          <div className="text-[10px] tracking-[0.35em] uppercase text-gold font-medium">
-            Carrousel Immersif · Interactif & fluide
-          </div>
-          <h1
-            className="font-display text-5xl md:text-7xl mt-5 text-white"
-            style={{ textShadow: "0 2px 30px rgba(0,0,0,0.5)" }}
-          >
-            L'Art d'Offrir
-          </h1>
-          <span className="mt-6 inline-block h-px w-16 bg-gold" />
-          <p className="mt-6 max-w-xl text-white/90 font-light leading-relaxed">
-            Un écrin signé Ö' Sweets pour chaque occasion d'exception.
+    <div className="bg-background min-h-[60vh]">
+      <FilAriane ici="Coffrets & Cadeaux" />
+      <PhotoBanner
+        title="Coffrets & Cadeaux"
+        subtitle="Nos pâtisseries dans leur coffret doré. Chacun s'offre, avec une carte et votre message."
+        image={IMAGE_COFFRETS}
+        eyebrow="Nos univers"
+      />
+
+      <div className="container-os">
+        <div className="mx-auto mt-8 flex max-w-3xl items-start gap-3.5 rounded-2xl border border-beige bg-white px-5 py-4 text-sm text-charbon-soft">
+          <Heart className="mt-0.5 h-5 w-5 shrink-0 text-gold" />
+          <p>
+            <b className="font-medium text-charbon">Chaque coffret est un cadeau.</b> En composant
+            votre coffret, cochez « C'est un cadeau » : nous glissons une carte avec le prénom de la
+            personne et votre message, écrit à la main.
           </p>
+        </div>
+      </div>
+
+      <section className="container-os pt-12 lg:pt-16">
+        <TitreSection titre="Nos coffrets" />
+        <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+          {COFFRETS.map((c) => (
+            <CarteUnivers
+              key={c.pieces}
+              to={c.href}
+              image={c.image}
+              titre={c.nom}
+              n={++n}
+              compte={`${c.pieces} pièces · ${formatPrice(c.prix)}`}
+              texte={c.texte}
+            />
+          ))}
+          <CarteUnivers
+            to="/composer"
+            image={imgComposer}
+            titre="Composer mon coffret"
+            n={++n}
+            compte="À composer"
+            texte="Choisissez le format, puis vos pâtisseries une à une."
+            tag="Sur mesure"
+          />
         </div>
       </section>
 
-      {/* GRID — immersive cards */}
-      <section className="container-os section-y">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {giftCategories.map((g) => (
-            <ImmersiveCard
-              key={g.slug}
-              to="/cadeaux/$slug"
-              params={{ slug: g.slug }}
-              image={g.image}
-              title={g.label}
-              ratio="landscape"
-            />
-          ))}
+      <section className="container-os pb-16 pt-12 lg:pt-16">
+        <TitreSection titre="Professionnels" />
+        <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+          <CarteUnivers
+            to="/evenements/entreprise"
+            image={IMAGE_COFFRETS}
+            titre="Cadeaux d'entreprise"
+            n={++n}
+            compte="Sur demande"
+            texte="Coffrets à votre logo, avec votre message, pour vos clients et collaborateurs."
+            tag="Sur devis"
+          />
         </div>
       </section>
     </div>

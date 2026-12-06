@@ -452,3 +452,16 @@ test("acompte de 30 % sur les packs et gâteaux seulement", async () => {
   );
   assert.equal(acompteDuPanier([{ slug: "kaak", price: 20, quantity: 1, category: "orientale" }]), 0);
 });
+
+test("carte cadeau : le texte que lit l'atelier", async () => {
+  const { texteCarte } = await import("../../src/lib/carte-cadeau.ts");
+  assert.equal(
+    texteCarte({ pour: " Sarah ", message: "Joyeux anniversaire !", de: "Soumaya", sansPrix: true }),
+    "Carte pour Sarah : « Joyeux anniversaire ! » — de Soumaya · sans prix dans le colis",
+  );
+  assert.equal(texteCarte({ pour: "", message: "", de: "", sansPrix: false }), "Carte");
+  assert.equal(
+    texteCarte({ pour: "A", message: "x".repeat(400), de: "", sansPrix: false }).length,
+    "Carte pour A : « ".length + 150 + " »".length,
+  );
+});
