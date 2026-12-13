@@ -768,3 +768,7 @@
 .os2 .dv-msg {background: var(--fond); border-radius: 12px; padding: 12px 14px; color: var(--fonce); font-size: 14px;}
 .os2 .puce small {opacity: .7; margin-left: 2px;}
 @media (max-width: 600px){.os2 .dv{grid-template-columns: 44px 1fr;}.os2 .dv-st{grid-column: 2; justify-self: start;}.os2 .dv-ph{width: 44px; height: 44px;}}
+.os2 .ev-packs-admin {display: grid; gap: 14px;}
+.os2 .ev-pack-admin {border: 1px solid var(--ligne); border-radius: var(--rayon-md); padding: 14px 16px; background: var(--fond);}
+.os2 .ev-pack-tete {display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; color: var(--fonce);}
+.os2 .s-carte.ev-vedette {border-color: #b08d57;}

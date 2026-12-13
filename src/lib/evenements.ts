@@ -7,6 +7,7 @@ import {
   type EvenementRow,
   type EvenementsData,
   type GroupeEvenement,
+  type PackEvenement,
 } from "@/api/evenements";
 import { resolveProductImage } from "@/lib/product-assets";
 
@@ -16,7 +17,12 @@ import { resolveProductImage } from "@/lib/product-assets";
  */
 
 export { GROUPES_EVENEMENT };
-export type { GroupeEvenement };
+export type { GroupeEvenement, PackEvenement };
+
+/** Un pack tel que le site l'affiche : avec sa photo résolue. */
+export interface Pack extends PackEvenement {
+  image: string;
+}
 
 export interface Evenement {
   slug: string;
@@ -35,6 +41,7 @@ export interface Evenement {
   coffrets: boolean;
   parInvite: number;
   saleParInvite: number;
+  packs: Pack[];
   href: string;
 }
 
@@ -64,11 +71,58 @@ const ligne = (
   gift_boxes: false,
   sweets_per_guest: 3,
   savory_per_guest: 3,
+  packs: [],
   sort_order: 0,
   ...o,
 });
 
-/** Les événements écrits : les mêmes que la migration 037. */
+const pack = (
+  id: string,
+  nom: string,
+  invites: number,
+  prix: number,
+  image_key: string,
+  contenu: string[],
+  vedette = false,
+): PackEvenement => ({ id, nom, invites, prix, image_key, image_url: null, contenu, vedette });
+
+/** Les packs du Mariage : les mêmes que la migration 038. */
+const PACKS_MARIAGE: PackEvenement[] = [
+  pack("intime", "Pack Intime", 50, 850, "p-kaak-warka.jpg", [
+    "200 baklawas pistache",
+    "100 kaak warka signature",
+    "100 makrouds aux dattes",
+    "Présentation buffet doré",
+    "Livraison Île-de-France",
+  ]),
+  pack(
+    "classique",
+    "Pack Classique",
+    100,
+    1650,
+    "wedding-buffet.jpg",
+    [
+      "Pièce montée 3 étages (parfum au choix)",
+      "400 baklawas pistache",
+      "200 kaak warka",
+      "200 mignardises assorties",
+      "200 makrouds",
+      "Buffet mise en scène + arche dorée",
+      "Service & livraison inclus",
+    ],
+    true,
+  ),
+  pack("royal", "Pack Royal", 200, 3200, "plateau-or-assortiment-signature.jpg", [
+    "Pièce montée 5 étages personnalisée",
+    "Buffet oriental complet (8 variétés, 1 500 pièces)",
+    "Bar à dattes & fruits secs",
+    "Mise en scène complète (présentoirs dorés, fleurs)",
+    "Service & livraison",
+    "Dégustation préalable offerte",
+  ]),
+];
+
+/** Les événements écrits : les mêmes que les migrations 037 et 038. */
 export const EVENEMENTS_ECRITS: EvenementRow[] = [
   ligne(
     "mariage",
@@ -79,7 +133,7 @@ export const EVENEMENTS_ECRITS: EvenementRow[] = [
     "wedding-buffet.jpg",
     ["kaak-warka", "samsa-moelleuse", "mignardises-pistache-noisette", "assortiment-special"],
     "wedding-cakes",
-    { sweets_per_guest: 5 },
+    { sweets_per_guest: 5, packs: PACKS_MARIAGE },
   ),
   ligne(
     "fiancailles",
@@ -197,6 +251,10 @@ export function versEvenement(r: EvenementRow): Evenement {
     coffrets: r.gift_boxes,
     parInvite: r.sweets_per_guest,
     saleParInvite: r.savory_per_guest,
+    packs: (r.packs ?? []).map((x) => ({
+      ...x,
+      image: resolveProductImage(x.image_url, x.image_key),
+    })),
     href: `/evenements/${r.slug}`,
   };
 }
@@ -241,3 +299,14 @@ export function estimerEvenement(
     parts: e.gateau ? invites : 0,
   };
 }
+
+/** Le pack conseillé pour un nombre d'invités : le plus petit qui suffit, sinon le plus grand. */
+export function packPour<T extends { invites: number }>(packs: T[], invites: number): T | null {
+  if (!packs.length) return null;
+  const tries = [...packs].sort((a, b) => a.invites - b.invites);
+  return tries.find((x) => x.invites >= invites) ?? tries[tries.length - 1];
+}
+
+/** « 1 650 € » : les prix des packs, sans centimes quand il n'y en a pas. */
+export const prixPack = (n: number) =>
+  `${n.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} €`;

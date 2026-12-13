@@ -8,13 +8,16 @@ import {
   type DevisRow,
   type EvenementConfig,
   type EvenementInput,
+  type PackEvenement,
   type StatutDevis,
 } from "@/api/evenements";
 import {
   appliquerEvenements,
   estimerEvenement,
   GROUPES_EVENEMENT,
+  prixPack,
   type Evenement,
+  type Pack,
 } from "@/lib/evenements";
 import { pagesGateaux } from "@/lib/gateaux";
 import { filterPatisserieRows } from "@/lib/patisserie-scope";
@@ -488,6 +491,13 @@ function FicheEvenement({ e }: { e: Evenement }) {
           </Bloc>
           <Bloc
             n={3}
+            titre="Les packs"
+            sous="Des formules prêtes, en haut de la page. Sans pack, la page montre seulement « Ce que nous préparons »."
+          >
+            <EditeurPacks e={e} enregistrer={enregistrer} />
+          </Bloc>
+          <Bloc
+            n={4}
             titre="Ce que nous préparons"
             sous="Les blocs de la page. La cliente clique dessus pour voir les produits."
           >
@@ -555,7 +565,7 @@ function FicheEvenement({ e }: { e: Evenement }) {
             )}
           </Bloc>
           <Bloc
-            n={4}
+            n={5}
             titre="Combien prévoir ?"
             sous="Le calcul de la page : il guide la cliente, ce n'est pas un prix."
           >
@@ -627,9 +637,27 @@ function FicheEvenement({ e }: { e: Evenement }) {
             <b>{nom}</b>
             <span>{texte}</span>
           </div>
+          {e.packs.length > 0 && (
+            <>
+              <div className="s-titre">
+                <Pas n={3} />
+                Les packs {nom}
+              </div>
+              <div className="s-cartes">
+                {e.packs.map((x) => (
+                  <div className={`s-carte${x.vedette ? " ev-vedette" : ""}`} key={x.id}>
+                    <div className="s-ph" style={fond(x.image)} />
+                    <b>{x.nom}</b>
+                    <small>{x.invites} invités</small>
+                    <small className="s-prix">dès {prixPack(x.prix)}</small>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
           <div className="s-titre">
-            <Pas n={3} />
-            Ce que nous préparons
+            <Pas n={4} />
+            {e.packs.length ? "Aussi à la carte" : "Ce que nous préparons"}
           </div>
           <div className="ev-mini">
             {e.sucre.length ? (
@@ -655,7 +683,7 @@ function FicheEvenement({ e }: { e: Evenement }) {
             {e.coffrets && <span>Coffrets</span>}
           </div>
           <div className="s-titre">
-            <Pas n={4} />
+            <Pas n={5} />
             Combien prévoir ? <em>80 invités</em>
           </div>
           <div className="ev-mini-calc">
@@ -1025,6 +1053,7 @@ export function EcranDevis() {
                     {dateFr(d.event_date)}
                     {d.guests ? ` · ${d.guests} invités` : ""}
                     {d.budget ? ` · ${d.budget}` : ""}
+                    {d.pack ? ` · ${d.pack}` : ""}
                   </small>
                   <small className="dv-recu">
                     {d.number}, reçue le {recue(d.created_at)}
@@ -1121,6 +1150,12 @@ function FenetreDevis({
             {d.address ? ` · ${d.address}` : ""}
           </b>
         </div>
+        {d.pack && (
+          <div>
+            <span>Pack</span>
+            <b>{d.pack}</b>
+          </div>
+        )}
         <div>
           <span>Intéressée par</span>
           <b>{d.interests.join(", ") || "—"}</b>
@@ -1137,5 +1172,225 @@ function FenetreDevis({
         <input value={d.contact} readOnly />
       </div>
     </Modale>
+  );
+}
+
+/* ---------------------------------------------------------------- les packs d'un événement */
+
+type Brouillon = {
+  id: string;
+  nom: string;
+  invites: string;
+  prix: string;
+  contenu: string;
+  vedette: boolean;
+  image: string;
+  image_key: string | null;
+  image_url: string | null;
+  photo?: File;
+};
+
+const versBrouillon = (p: Pack): Brouillon => ({
+  id: p.id,
+  nom: p.nom,
+  invites: String(p.invites),
+  prix: String(p.prix),
+  contenu: p.contenu.join("\n"),
+  vedette: p.vedette,
+  image: p.image,
+  image_key: p.image_key,
+  image_url: p.image_url,
+});
+
+/** Les packs : une carte par pack, modifiable ; un seul bouton Enregistrer. */
+function EditeurPacks({
+  e,
+  enregistrer,
+}: {
+  e: Evenement;
+  enregistrer: (v: EvenementInput, texteOk: string, annuler?: EvenementInput) => Promise<void>;
+}) {
+  const { message } = useV2();
+  const depart = useMemo(() => e.packs.map(versBrouillon), [e.packs]);
+  const [l, setL] = useState<Brouillon[]>(depart);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setL(depart), [depart]);
+  const modifie = JSON.stringify(l) !== JSON.stringify(depart);
+  const maj = (i: number, champ: Partial<Brouillon>) =>
+    setL((x) => x.map((p, k) => (k === i ? { ...p, ...champ } : p)));
+
+  const sauver = async () => {
+    setBusy(true);
+    try {
+      const packs: PackEvenement[] = [];
+      for (const p of l) {
+        const image_url = p.photo ? await envoyerPhoto(p.photo) : p.image_url;
+        packs.push({
+          id: p.id,
+          nom: p.nom.trim(),
+          invites: Number(p.invites),
+          prix: Number(String(p.prix).replace(",", ".")),
+          image_key: p.image_key,
+          image_url,
+          contenu: p.contenu
+            .split("\n")
+            .map((c) => c.trim())
+            .filter(Boolean),
+          vedette: p.vedette,
+        });
+      }
+      const avant: PackEvenement[] = e.packs.map(({ image: _i, ...x }) => x);
+      await enregistrer({ packs }, `${e.nom} : packs enregistrés`, { packs: avant });
+    } catch (err) {
+      message(err instanceof Error ? err.message : "Photo non envoyée.");
+    }
+    setBusy(false);
+  };
+
+  return (
+    <>
+      {l.length === 0 && (
+        <p className="aide-ev" style={{ marginBottom: 12 }}>
+          Aucun pack pour cet événement.
+        </p>
+      )}
+      <div className="ev-packs-admin">
+        {l.map((p, i) => (
+          <div className="ev-pack-admin" key={p.id || i}>
+            <div className="ev-pack-tete">
+              <b>Pack {i + 1}</b>
+              <div style={{ display: "flex", gap: 6 }}>
+                <button
+                  type="button"
+                  className="btn discret petit"
+                  disabled={i === 0}
+                  title="Monter"
+                  onClick={() =>
+                    setL((x) => {
+                      const n = [...x];
+                      [n[i - 1], n[i]] = [n[i], n[i - 1]];
+                      return n;
+                    })
+                  }
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  className="btn discret petit"
+                  title="Retirer ce pack"
+                  onClick={() => setL((x) => x.filter((_, k) => k !== i))}
+                >
+                  <Ic n="x" />
+                </button>
+              </div>
+            </div>
+            <div style={{ marginBottom: 12 }}>
+              <ZonePhoto
+                image={p.image}
+                texte="Photo du pack"
+                onFichier={(fi) => maj(i, { photo: fi, image: URL.createObjectURL(fi) })}
+              />
+            </div>
+            <div className="champ">
+              <label htmlFor={`pk-nom-${i}`}>Nom</label>
+              <input
+                id={`pk-nom-${i}`}
+                value={p.nom}
+                maxLength={60}
+                onChange={(x) => maj(i, { nom: x.target.value })}
+              />
+            </div>
+            <div className="grille2">
+              <div className="champ">
+                <label htmlFor={`pk-inv-${i}`}>Jusqu'à … invités</label>
+                <input
+                  id={`pk-inv-${i}`}
+                  type="number"
+                  min={1}
+                  value={p.invites}
+                  onChange={(x) => maj(i, { invites: x.target.value })}
+                />
+              </div>
+              <div className="champ">
+                <label htmlFor={`pk-prix-${i}`}>À partir de (€)</label>
+                <input
+                  id={`pk-prix-${i}`}
+                  type="number"
+                  min={0}
+                  step={10}
+                  value={p.prix}
+                  onChange={(x) => maj(i, { prix: x.target.value })}
+                />
+              </div>
+            </div>
+            <div className="champ">
+              <label htmlFor={`pk-c-${i}`}>Ce qui est inclus</label>
+              <textarea
+                id={`pk-c-${i}`}
+                rows={5}
+                value={p.contenu}
+                onChange={(x) => maj(i, { contenu: x.target.value })}
+              />
+              <span className="aide">Une ligne par élément, coché sur la carte.</span>
+            </div>
+            <div className="ligne-reglage">
+              <div>
+                <b>Badge « Le plus choisi »</b>
+                <small>Met ce pack en avant.</small>
+              </div>
+              <Inter
+                on={p.vedette}
+                oui="Affiché"
+                non="Non"
+                onClick={() =>
+                  setL((x) => x.map((q, k) => ({ ...q, vedette: k === i ? !q.vedette : false })))
+                }
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 12 }}>
+        <button
+          type="button"
+          className="btn second"
+          disabled={l.length >= 6}
+          onClick={() =>
+            setL((x) => [
+              ...x,
+              {
+                id: "",
+                nom: "",
+                invites: "",
+                prix: "",
+                contenu: "",
+                vedette: false,
+                image: e.image,
+                image_key: e.imageKey,
+                image_url: e.imageUrl,
+              },
+            ])
+          }
+        >
+          <Ic n="plus" /> Ajouter un pack
+        </button>
+        {modifie && (
+          <div style={{ display: "flex", gap: 8 }}>
+            <button type="button" className="btn discret" onClick={() => setL(depart)}>
+              Annuler
+            </button>
+            <button
+              type="button"
+              className="btn principal"
+              disabled={busy || l.some((p) => !p.nom.trim() || !Number(p.invites))}
+              onClick={() => void sauver()}
+            >
+              <Ic n="check" /> {busy ? "Enregistrement…" : "Enregistrer les packs"}
+            </button>
+          </div>
+        )}
+      </div>
+    </>
   );
 }

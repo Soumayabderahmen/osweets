@@ -11,6 +11,18 @@ import { createServerFn } from "@tanstack/react-start";
 export const GROUPES_EVENEMENT = ["Cérémonies", "Célébrations", "Professionnels"] as const;
 export type GroupeEvenement = (typeof GROUPES_EVENEMENT)[number];
 
+/** Un pack prêt (Mariage : Intime, Classique, Royal). Le prix est un « à partir de ». */
+export interface PackEvenement {
+  id: string;
+  nom: string;
+  invites: number;
+  prix: number;
+  image_key: string | null;
+  image_url: string | null;
+  contenu: string[];
+  vedette: boolean;
+}
+
 export interface EvenementRow {
   slug: string;
   name: string;
@@ -27,6 +39,7 @@ export interface EvenementRow {
   gift_boxes: boolean;
   sweets_per_guest: number;
   savory_per_guest: number;
+  packs: PackEvenement[];
   sort_order: number;
 }
 
@@ -61,6 +74,7 @@ export interface DevisRow {
   address: string;
   interests: string[];
   message: string;
+  pack: string;
   status: StatutDevis;
   created_at: string;
 }
@@ -105,6 +119,49 @@ export interface EvenementInput {
   gift_boxes?: boolean;
   sweets_per_guest?: number;
   savory_per_guest?: number;
+  packs?: PackEvenement[];
+}
+
+const slugifier = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+
+/** Vérifie et nettoie les packs envoyés par l'admin. */
+function packsPropres(l: unknown): PackEvenement[] {
+  if (!Array.isArray(l)) throw new Error("La liste des packs n'est pas valide.");
+  if (l.length > 6) throw new Error("6 packs au plus.");
+  const ids = new Set<string>();
+  return l.map((x: Partial<PackEvenement>, i) => {
+    const nom = texte(x?.nom, 60);
+    if (!nom) throw new Error(`Pack ${i + 1} : il manque le nom.`);
+    const invites = Number(x.invites);
+    const prix = Number(x.prix);
+    if (!Number.isInteger(invites) || invites < 1 || invites > 5000)
+      throw new Error(`${nom} : nombre d'invités entre 1 et 5 000.`);
+    if (!Number.isFinite(prix) || prix < 0 || prix > 100000)
+      throw new Error(`${nom} : prix non valable.`);
+    let id = slugifier(texte(x.id, 40) || nom) || `pack-${i + 1}`;
+    while (ids.has(id)) id = `${id}-${i + 1}`;
+    ids.add(id);
+    return {
+      id,
+      nom,
+      invites,
+      prix: Math.round(prix * 100) / 100,
+      image_key: x.image_key ? texte(x.image_key, 120) : null,
+      image_url: x.image_url ? texte(x.image_url, 500) : null,
+      contenu: (Array.isArray(x.contenu) ? x.contenu : [])
+        .map((c) => texte(c, 120))
+        .filter(Boolean)
+        .slice(0, 12),
+      vedette: !!x.vedette,
+    };
+  });
 }
 
 const entier = (v: unknown, min: number, max: number, quoi: string) => {
@@ -149,6 +206,7 @@ export const saveEvenement = createServerFn({ method: "POST" })
       champs.push(["sweets_per_guest", entier(v.sweets_per_guest, 1, 15, "Pièces sucrées")]);
     if (v.savory_per_guest !== undefined)
       champs.push(["savory_per_guest", entier(v.savory_per_guest, 0, 15, "Pièces salées")]);
+    if (v.packs !== undefined) champs.push(["packs", JSON.stringify(packsPropres(v.packs))]);
     if (!champs.length) throw new Error("Rien à enregistrer.");
     const rows = await query<EvenementRow>(
       `UPDATE public.evenements SET ${champs.map(([k], i) => `${k} = $${i + 2}`).join(", ")}
@@ -158,15 +216,6 @@ export const saveEvenement = createServerFn({ method: "POST" })
     if (!rows[0]) throw new Error("Événement introuvable.");
     return rows[0];
   });
-
-const slugifier = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
 
 /** Crée un événement : un nom et sa colonne du menu. Il naît caché. */
 export const createEvenement = createServerFn({ method: "POST" })
@@ -247,6 +296,8 @@ export interface DevisInput {
   address?: string;
   interests?: string[];
   message?: string;
+  /** Le pack choisi (son nom), ou « Sur mesure ». */
+  pack?: string;
   /** Champ piège : un humain ne le voit pas, un robot le remplit. */
   site?: string;
 }
@@ -280,8 +331,8 @@ export const submitDevis = createServerFn({ method: "POST" })
       `WITH n AS (SELECT nextval(pg_get_serial_sequence('public.devis_demandes', 'id')) AS id)
        INSERT INTO public.devis_demandes
          (id, number, event_slug, event_name, client_name, contact, event_date, guests,
-          budget, reception, address, interests, message)
-       SELECT n.id, 'D-' || lpad(n.id::text, 4, '0'), $1, $2, $3, $4, $5::date, $6, $7, $8, $9, $10, $11
+          budget, reception, address, interests, message, pack)
+       SELECT n.id, 'D-' || lpad(n.id::text, 4, '0'), $1, $2, $3, $4, $5::date, $6, $7, $8, $9, $10, $11, $12
          FROM n RETURNING number`,
       [
         ev.slug,
@@ -295,6 +346,7 @@ export const submitDevis = createServerFn({ method: "POST" })
         texte(data.address, 200),
         (Array.isArray(data.interests) ? data.interests : []).map((x) => texte(x, 40)).slice(0, 8),
         texte(data.message, 2000),
+        texte(data.pack, 80),
       ],
     );
     return { number: rows[0].number };
@@ -308,7 +360,7 @@ export const listDevis = createServerFn({ method: "GET" }).handler(
       const rows = await query<DevisRow>(
         `SELECT id, number, event_slug, event_name, client_name, contact,
               to_char(event_date, 'YYYY-MM-DD') AS event_date, guests, budget, reception,
-              address, interests, message, status, created_at
+              address, interests, message, pack, status, created_at
          FROM public.devis_demandes ORDER BY created_at DESC LIMIT 500`,
       );
       return rows.map((r) => ({ ...r, created_at: new Date(r.created_at).toISOString() }));
