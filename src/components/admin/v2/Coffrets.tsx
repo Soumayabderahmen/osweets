@@ -67,7 +67,7 @@ const allerAuBloc = (n: number) => {
   setTimeout(() => el.classList.remove("vise"), 1600);
 };
 
-function Bloc({
+export function Bloc({
   n,
   titre,
   sous,
@@ -93,7 +93,7 @@ function Bloc({
 }
 
 /** Pastille numérotée de l'aperçu : un clic mène au réglage. */
-const Pas = ({ n }: { n: number }) => (
+export const Pas = ({ n }: { n: number }) => (
   <button
     type="button"
     className="cf-pas"
@@ -116,7 +116,7 @@ function Cote({ children }: { children: ReactNode }) {
   );
 }
 
-function Ecran({
+export function Ecran({
   sous,
   bouton,
   formes,
@@ -153,7 +153,7 @@ function SansBase() {
   );
 }
 
-const fond = (img: string) => ({ backgroundImage: `url(${img})` });
+export const fond = (img: string) => ({ backgroundImage: `url(${img})` });
 
 /* ---------------------------------------------------------------- Coffrets : vue d'ensemble */
 

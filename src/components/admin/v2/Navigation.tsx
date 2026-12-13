@@ -87,6 +87,9 @@ export function Menu({
   coffrets = [],
   coffret = "",
   allerCoffret,
+  evenements = [],
+  evenement = "",
+  allerEvenement,
   onSignOut,
 }: {
   sections: Section[];
@@ -114,6 +117,10 @@ export function Menu({
   coffrets?: { cle: string; nom: string; n: number; cache: boolean }[];
   coffret?: string;
   allerCoffret?: (cle: string) => void;
+  /** Les événements, montrés sous « Événements › Événements ». */
+  evenements?: { cle: string; nom: string; n: number; cache: boolean }[];
+  evenement?: string;
+  allerEvenement?: (cle: string) => void;
   onSignOut: () => void;
 }) {
   const [fermees, setFermees] = useState<Set<number>>(new Set());
@@ -131,7 +138,8 @@ export function Menu({
   const filtreSous = (sk: string) =>
     (sk === "produits" && !!rubrique) ||
     (sk === "gateaux" && !!colonne) ||
-    (sk === "coffrets" && !!coffret);
+    (sk === "coffrets" && !!coffret) ||
+    (sk === "evenements" && !!evenement);
 
   const sousLiens = (sous: [string, string][]) =>
     sous.map(([sk, sn]) => (
@@ -142,7 +150,9 @@ export function Menu({
           onClick={() => aller(sk)}
         >
           {sn}
-          <small>{comptes[sk] ?? ""}</small>
+          <small className={sk === "evdevis" && comptes[sk] ? "nb-or" : undefined}>
+            {comptes[sk] ?? ""}
+          </small>
         </button>
         {sk === "produits" && rubriques.length > 0 && allerRubrique && (
           <div className="sous-sous">
@@ -205,6 +215,34 @@ export function Menu({
               <span className="nm">
                 <Ic n="plus" />
                 Nouveau coffret
+              </span>
+            </button>
+          </div>
+        )}
+        {sk === "evenements" && allerEvenement && (
+          <div className="sous-sous">
+            {evenements.map((c) => (
+              <button
+                type="button"
+                key={c.cle}
+                className={`sous-lien${c.cache ? " fete" : ""}${ecran === "evenements" && evenement === c.cle ? " on" : ""}`}
+                title={c.cache ? "Caché du site" : undefined}
+                onClick={() => allerEvenement(c.cle)}
+              >
+                <span className="nm">
+                  <span className="pt" />
+                  {c.nom}
+                </span>
+              </button>
+            ))}
+            <button
+              type="button"
+              className={`sous-lien ajout-cf${ecran === "evenements" && evenement === "nouveau" ? " on" : ""}`}
+              onClick={() => allerEvenement("nouveau")}
+            >
+              <span className="nm">
+                <Ic n="plus" />
+                Nouvel événement
               </span>
             </button>
           </div>

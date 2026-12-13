@@ -8,6 +8,7 @@ import { formatPrice } from "@/lib/shop-store";
 import { useCollections } from "@/lib/collections";
 import { useCatalog } from "@/lib/catalog";
 import { useGateauxMenu } from "@/lib/gateaux";
+import { GROUPES_EVENEMENT, useEvenements, type Evenement } from "@/lib/evenements";
 import { saleShortLine, useSaleProducts } from "@/lib/sale";
 import { useSeasonKeys } from "@/lib/seasons-hook";
 import { usePageBanner } from "@/lib/banners";
@@ -34,6 +35,8 @@ type NavEntry = {
   bottomCta?: BottomCta;
   /** Panneau en vignettes photo (Coffrets & Cadeaux) au lieu des colonnes, sur ordinateur. */
   coffrets?: boolean;
+  /** Colonnes remplies avec les événements en ligne (admin). */
+  evenements?: boolean;
 };
 
 // ─────────────────────────────────────────────────────────────
@@ -174,35 +177,20 @@ function useSaleMenu(): { cols: MegaCol[]; cards: MegaCard[] } {
 // ─────────────────────────────────────────────────────────────
 // Menu 6 — Événements
 // ─────────────────────────────────────────────────────────────
-const evenementsCols: MegaCol[] = [
-  {
-    title: "Cérémonies",
-    // Mariage et fiançailles passent par leurs packs ; Wedding Cakes reste dans Gâteaux.
+// Les événements en ligne, réglés dans l'admin (migration 037), rangés par colonne.
+const evenementsCols = (evenements: Evenement[]): MegaCol[] =>
+  GROUPES_EVENEMENT.map((g) => ({
+    title: g,
     items: [
-      { to: "/packs/mariage", label: "Pack Mariage" },
-      { to: "/packs/fiancailles", label: "Pack Fiançailles" },
-      { to: "/packs/circoncision", label: "Pack Circoncision / Thour" },
-    ],
-  },
-  {
-    title: "Naissance & célébrations",
-    items: [
-      { to: "/evenements/anniversaire", label: "Fête d'anniversaire" },
-      { to: "/evenements/baby-shower", label: "Baby Shower" },
-      ...(FEATURES.genderReveal
-        ? [{ to: "/evenements/gender-reveal", label: "Gender Reveal" }]
+      ...evenements.filter((e) => e.groupe === g).map((e) => ({ to: e.href, label: e.nom })),
+      ...(g === "Professionnels"
+        ? [
+            { to: "/offre-professionnelle", label: "Offre professionnelle" },
+            { to: "/creation-sur-mesure", label: "Création sur mesure →", highlight: true },
+          ]
         : []),
     ],
-  },
-  {
-    title: "Inspiration & pro",
-    items: [
-      { to: "/evenements/entreprise", label: "Événement d'entreprise" },
-      { to: "/offre-professionnelle", label: "Offre professionnelle" },
-      { to: "/creation-sur-mesure", label: "Création sur mesure →", highlight: true },
-    ],
-  },
-];
+  })).filter((c) => c.items.length);
 
 // ─────────────────────────────────────────────────────────────
 // Nav assembly
@@ -237,7 +225,8 @@ const NAV_BASE: NavEntry[] = [
   {
     label: "Événements",
     to: "/evenements",
-    cols: evenementsCols,
+    cols: evenementsCols([]),
+    evenements: true,
     extraBlock: {
       title: "Vous préparez un événement ?",
       text: "Parlez-nous de votre projet et recevez une proposition personnalisée.",
@@ -338,35 +327,39 @@ export function Header() {
   const menuSale = useSaleMenu();
   const megaPatisserie = usePageBanner("patisserie-mega-menu-occasions");
   const { enLigne: coffretsEnLigne } = useCoffrets();
+  const { enLigne: evenementsEnLigne } = useEvenements();
   const NAV = useMemo(
     () =>
       NAV_BASE.map((n) =>
         n.coffrets
           ? { ...n, cols: coffretsCols(coffretsEnLigne) }
-          : n.label === "Salé"
-            ? { ...n, cols: menuSale.cols, cards: menuSale.cards }
-            : n.label === "Gâteaux" && colsGateaux
-              ? { ...n, cols: colsGateaux }
-              : n.label === "Pâtisserie Tunisienne"
-                ? {
-                    ...n,
-                    cols: colsPatisserie,
-                    card: megaPatisserie.image
-                      ? {
-                          image: megaPatisserie.image,
-                          title: megaPatisserie.title || "L'atelier",
-                          text: megaPatisserie.subtitle || "Fait main",
-                          cta: "",
-                          to: "/patisserie",
-                        }
-                      : undefined,
-                  }
-                : n,
+          : n.evenements
+            ? { ...n, cols: evenementsCols(evenementsEnLigne) }
+            : n.label === "Salé"
+              ? { ...n, cols: menuSale.cols, cards: menuSale.cards }
+              : n.label === "Gâteaux" && colsGateaux
+                ? { ...n, cols: colsGateaux }
+                : n.label === "Pâtisserie Tunisienne"
+                  ? {
+                      ...n,
+                      cols: colsPatisserie,
+                      card: megaPatisserie.image
+                        ? {
+                            image: megaPatisserie.image,
+                            title: megaPatisserie.title || "L'atelier",
+                            text: megaPatisserie.subtitle || "Fait main",
+                            cta: "",
+                            to: "/patisserie",
+                          }
+                        : undefined,
+                    }
+                  : n,
       ),
     [
       colsPatisserie,
       colsGateaux,
       coffretsEnLigne,
+      evenementsEnLigne,
       menuSale,
       megaPatisserie.image,
       megaPatisserie.subtitle,

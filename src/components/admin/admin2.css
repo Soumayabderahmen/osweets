@@ -726,3 +726,45 @@
 .os2 .cf-suppr b {display: block; color: var(--fonce);}
 .os2 .cf-suppr small {color: var(--gris); font-size: 13px;}
 .os2 .btn:disabled {opacity: .45; cursor: not-allowed; transform: none;}
+
+/* Événements (migration 037) */
+.os2 .ev-sous {font-weight: 700; color: var(--fonce); margin-bottom: 10px;}
+.os2 .ev-sous small {font-weight: 400; color: var(--gris); margin-left: 6px;}
+.os2 .aide-ev {margin: 4px 0 0; font-size: 13.5px; color: var(--gris);}
+.os2 .ev-etape {margin-bottom: -6px;}
+.os2 .ev-alerte {display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; border: 0; cursor: pointer; margin-bottom: 18px; background: var(--or-pale);}
+.os2 .ev-alerte .pastille {position: static; display: grid; place-items: center; min-width: 30px; height: 30px; border-radius: 99px; background: var(--deg-or, var(--or)); color: #fff; font-weight: 700; font-size: 14px;}
+.os2 .ev-alerte b {display: block; color: var(--fonce);}
+.os2 .ev-alerte small {color: var(--texte);}
+.os2 .ev-alerte .gerer {margin-left: auto; color: var(--or-1); font-weight: 700; font-size: 12.5px; text-transform: uppercase; display: flex; align-items: center; gap: 4px;}
+.os2 small.nb-or {background: var(--deg-or, var(--or)); color: #fff !important; border-radius: 99px; padding: 0 7px; font-weight: 700;}
+.os2 .ev-mini {display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 10px;}
+.os2 .ev-mini span {display: flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #ece4d8; border-radius: 8px; padding: 4px;}
+.os2 .ev-mini i {width: 22px; height: 22px; border-radius: 6px; background: #f1ebe1 center/cover; flex: none; display: grid; place-items: center; font-style: normal; color: #b08d57; font-size: 10px;}
+.os2 .ev-mini em {font-size: 10px; color: #a39a90;}
+.os2 .ev-mini-blocs {display: flex; flex-wrap: wrap; gap: 4px;}
+.os2 .ev-mini-blocs span {font-size: 9.5px; border: 1px solid #d9c9a6; color: #8c7840; border-radius: 99px; padding: 1px 8px; background: #fff;}
+.os2 .ev-mini-calc {display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;}
+.os2 .ev-mini-calc span {background: #f1ebe1; border-radius: 8px; padding: 6px; text-align: center; font-size: 9px; color: #6b635b;}
+.os2 .ev-mini-calc b {display: block; font-family: "Playfair Display", Georgia, serif; font-weight: 400; font-size: 16px; color: #2b2b2b;}
+.os2 .ev-mini-etapes {position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;}
+.os2 .ev-mini-etapes > .cf-pas {position: absolute; top: -8px; left: -6px; z-index: 1;}
+.os2 .ev-mini-etapes span {background: #fff; border: 1px solid #ece4d8; border-radius: 8px; padding: 6px 4px; text-align: center; font-size: 9px;}
+.os2 .ev-mini-etapes b {display: block; width: 16px; height: 16px; margin: 0 auto 2px; border-radius: 50%; background: #b08d57; color: #fff; font-size: 9px; line-height: 16px;}
+.os2 .dv-liste {display: grid; gap: 10px; margin-top: 16px;}
+.os2 .dv {display: grid; grid-template-columns: 56px 1fr auto; gap: 14px; align-items: center; text-align: left; border: 0; cursor: pointer; padding: 12px 16px; width: 100%;}
+.os2 .dv.neuf {box-shadow: inset 3px 0 0 var(--or), var(--ombre-md);}
+.os2 .dv-ph {width: 56px; height: 56px; border-radius: 12px; overflow: hidden; background: var(--fond);}
+.os2 .dv-ph img {width: 100%; height: 100%; object-fit: cover;}
+.os2 .dv-corps b {display: block; color: var(--fonce);}
+.os2 .dv-corps b small {font-weight: 400; color: var(--gris);}
+.os2 .dv-corps > small {display: block; color: var(--texte); font-size: 13px;}
+.os2 .dv-corps .dv-recu {color: var(--gris); font-size: 12px;}
+.os2 .dv-st {font-size: 11.5px; font-weight: 700; border-radius: 99px; padding: 3px 10px; white-space: nowrap;}
+.os2 .dv-st.or {background: var(--or-pale); color: var(--or-1);}
+.os2 .dv-st.bleu {background: #e8f1fb; color: #2563a8;}
+.os2 .dv-st.vert {background: #e6f6ec; color: #17803d;}
+.os2 .dv-st.gris {background: #eef0f3; color: var(--gris);}
+.os2 .dv-msg {background: var(--fond); border-radius: 12px; padding: 12px 14px; color: var(--fonce); font-size: 14px;}
+.os2 .puce small {opacity: .7; margin-left: 2px;}
+@media (max-width: 600px){.os2 .dv{grid-template-columns: 44px 1fr;}.os2 .dv-st{grid-column: 2; justify-self: start;}.os2 .dv-ph{width: 44px; height: 44px;}}

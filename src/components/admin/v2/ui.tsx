@@ -1,4 +1,5 @@
 import type { CoffretsData } from "@/api/coffrets";
+import type { DevisRow, EvenementsData } from "@/api/evenements";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import type { ProductRow } from "@/lib/catalog";
 import type { Contexte } from "../core";
@@ -110,6 +111,11 @@ export interface V2 {
   /** La partie Coffrets & Cadeaux (migration 036), et son rechargement. */
   cof: CoffretsData | null;
   rechargerCof: () => Promise<void>;
+  /** La partie Événements (migration 037) et les demandes de devis. */
+  ev: EvenementsData | null;
+  rechargerEv: () => Promise<void>;
+  devis: DevisRow[];
+  rechargerDevis: () => Promise<void>;
 }
 
 export interface Preset {

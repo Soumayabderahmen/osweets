@@ -99,13 +99,13 @@ export function Footer() {
               </Link>
             </li>
             <li>
-              <Link to="/packs/fiancailles" className="hover:text-gold">
-                Packs Fiançailles
+              <Link to="/evenements/fiancailles" className="hover:text-gold">
+                Fiançailles
               </Link>
             </li>
             <li>
               <Link to="/evenements/mariage" className="hover:text-gold">
-                Packs Mariage
+                Mariage
               </Link>
             </li>
           </ul>
