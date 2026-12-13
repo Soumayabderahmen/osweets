@@ -197,6 +197,16 @@ export function Menu({
                 <small>{c.n}</small>
               </button>
             ))}
+            <button
+              type="button"
+              className={`sous-lien ajout-cf${ecran === "coffrets" && coffret === "nouveau" ? " on" : ""}`}
+              onClick={() => allerCoffret("nouveau")}
+            >
+              <span className="nm">
+                <Ic n="plus" />
+                Nouveau coffret
+              </span>
+            </button>
           </div>
         )}
       </div>

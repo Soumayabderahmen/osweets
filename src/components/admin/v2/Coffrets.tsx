@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
+  createCoffret,
+  deleteCoffret,
   saveCoffret,
   saveCoffretConfig,
   type CoffretConfig,
   type CoffretInput,
 } from "@/api/coffrets";
 import { saveSettings } from "@/api/settings";
+import { boxPrice, COFFRET_MAX, COFFRET_MIN } from "@/lib/coffret";
 import { filterPatisserieRows } from "@/lib/patisserie-scope";
 import {
   appliquerCoffrets,
@@ -14,7 +17,7 @@ import {
   type FormatCoffret,
 } from "@/lib/coffrets";
 import { adminImage } from "../core";
-import { envoyerPhoto, PrixModifiable, ZonePhoto } from "./Gateaux";
+import { envoyerPhoto, Modale, PrixModifiable, ZonePhoto } from "./Gateaux";
 import { Ic, Inter, euro, useV2 } from "./ui";
 
 /*
@@ -154,7 +157,7 @@ const fond = (img: string) => ({ backgroundImage: `url(${img})` });
 
 /* ---------------------------------------------------------------- Coffrets : vue d'ensemble */
 
-export function EcranCoffrets({ pieces }: { pieces: number | null }) {
+export function EcranCoffrets({ pieces, nouveau }: { pieces: number | null; nouveau?: boolean }) {
   const { ok, formats } = useCoffretsAdmin();
   const { aller } = useV2();
   const f = pieces !== null ? formats.find((x) => x.pieces === pieces) : undefined;
@@ -163,7 +166,19 @@ export function EcranCoffrets({ pieces }: { pieces: number | null }) {
     <>
       <div className="entete cf-entete">
         <p>Les {formats.length} coffrets du site. Cliquez sur un coffret pour le gérer.</p>
+        <button
+          type="button"
+          className="btn principal"
+          disabled={!ok}
+          title={ok ? undefined : "La base n'a pas encore la partie Coffrets (migration 036)."}
+          onClick={() => aller("coffrets", "nouveau")}
+        >
+          <Ic n="plus" /> Nouveau coffret
+        </button>
       </div>
+      {nouveau && ok && (
+        <FenetreNouveauCoffret formats={formats} onClose={() => aller("coffrets")} />
+      )}
       {!ok && <SansBase />}
       <div className="cf-tuiles">
         {formats.map((x) => (
@@ -210,6 +225,153 @@ export function EcranCoffrets({ pieces }: { pieces: number | null }) {
         </button>
       </div>
     </>
+  );
+}
+
+/* ---------------------------------------------------------------- nouveau coffret */
+
+const prixConseille = (n: number) => Math.round(boxPrice(n));
+
+/** Trois informations : le nombre de pièces, un nom, un prix. Le coffret naît caché. */
+function FenetreNouveauCoffret({
+  formats,
+  onClose,
+}: {
+  formats: FormatCoffret[];
+  onClose: () => void;
+}) {
+  const { recharger } = useCoffretsAdmin();
+  const { message, aller } = useV2();
+  const [pieces, setPieces] = useState("");
+  const [nom, setNom] = useState("");
+  const [prix, setPrix] = useState("");
+  const [busy, setBusy] = useState(false);
+  const n = Number(pieces);
+  const deja = formats.find((x) => x.pieces === n);
+  const erreur = !pieces
+    ? ""
+    : !Number.isInteger(n) || n < COFFRET_MIN || n > COFFRET_MAX
+      ? `Entre ${COFFRET_MIN} et ${COFFRET_MAX} pièces.`
+      : deja
+        ? `Le « ${deja.nom} » a déjà ${n} pièces.`
+        : "";
+  const pret = !!pieces && !erreur && !!nom.trim() && Number(prix) > 0;
+
+  const creer = async () => {
+    if (!pret || busy) return;
+    setBusy(true);
+    try {
+      await createCoffret({ data: { pieces: n, name: nom.trim(), price: Number(prix) } });
+      await recharger();
+      aller("coffrets", String(n));
+      message(
+        `« ${nom.trim()} » créé, caché pour l'instant. Ajoutez sa photo puis mettez-le en ligne.`,
+      );
+    } catch (e) {
+      message(e instanceof Error ? e.message : "Coffret non créé.");
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modale
+      titre="Nouveau coffret"
+      sous="Trois informations suffisent. La photo et la phrase se règlent ensuite."
+      onClose={onClose}
+      pied={
+        <>
+          <button type="button" className="btn discret" onClick={onClose}>
+            Annuler
+          </button>
+          <div className="droite">
+            <button
+              type="button"
+              className="btn principal"
+              disabled={!pret || busy}
+              onClick={() => void creer()}
+            >
+              <Ic n="check" /> {busy ? "Création…" : "Créer le coffret"}
+            </button>
+          </div>
+        </>
+      }
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void creer();
+        }}
+      >
+        <div className="champ">
+          <label htmlFor="nc-pieces">Nombre de pièces</label>
+          <input
+            id="nc-pieces"
+            type="number"
+            inputMode="numeric"
+            min={COFFRET_MIN}
+            max={COFFRET_MAX}
+            placeholder="Ex. : 30"
+            autoFocus
+            value={pieces}
+            onChange={(e) => setPieces(e.target.value)}
+          />
+          <span className="aide">Ce que la cliente choisit sur la page Composer.</span>
+          {erreur && <span className="nc-err">{erreur}</span>}
+        </div>
+        <div className="champ">
+          <label htmlFor="nc-nom">Nom</label>
+          <input
+            id="nc-nom"
+            placeholder="Ex. : Coffret Gourmand"
+            maxLength={80}
+            value={nom}
+            onChange={(e) => setNom(e.target.value)}
+          />
+          <span className="aide">
+            Il apparaît dans le menu, sur la page Coffrets & Cadeaux et sur Composer.
+          </span>
+        </div>
+        <div className="champ">
+          <label htmlFor="nc-prix">Prix</label>
+          <div className="nc-prix">
+            <input
+              id="nc-prix"
+              type="number"
+              min={1}
+              step={0.5}
+              placeholder="0"
+              value={prix}
+              onChange={(e) => setPrix(e.target.value)}
+            />
+            <span>€</span>
+          </div>
+          <span className="aide">
+            {pieces && !erreur ? (
+              <>
+                Prix conseillé : <b>{euro(prixConseille(n))}</b> (comme les autres coffrets).{" "}
+                <button
+                  type="button"
+                  className="lien-or"
+                  onClick={() => setPrix(String(prixConseille(n)))}
+                >
+                  Utiliser
+                </button>
+              </>
+            ) : (
+              "Le prix payé par la cliente pour le coffret entier."
+            )}
+          </span>
+        </div>
+        <div className="nc-info">
+          <Ic n="oeil" />
+          <span>
+            Le coffret est créé <b>caché</b>. Ajoutez sa photo, vérifiez ses pâtisseries, puis
+            mettez-le en ligne depuis sa fiche.
+          </span>
+        </div>
+        <button type="submit" hidden />
+      </form>
+    </Modale>
   );
 }
 
@@ -272,6 +434,24 @@ function FicheCoffret({ f }: { f: FormatCoffret }) {
       `${nomPat} : ${retiree ? "retirée de" : "remise dans"} ${f.nom}`,
       { excluded: f.exclus },
     );
+  };
+
+  const supprimer = async () => {
+    if (!ok) return;
+    if (
+      !window.confirm(
+        `Supprimer « ${f.nom} » ? Il disparaîtra du site et de l'admin. Les commandes déjà passées ne changent pas.`,
+      )
+    )
+      return;
+    try {
+      await deleteCoffret({ data: { pieces: f.pieces } });
+      aller("coffrets");
+      await recharger();
+      message(`« ${f.nom} » supprimé`);
+    } catch (e) {
+      message(e instanceof Error ? e.message : "Non supprimé.");
+    }
   };
 
   return (
@@ -445,6 +625,19 @@ function FicheCoffret({ f }: { f: FormatCoffret }) {
               })}
             </div>
           </Bloc>
+          {ok && (
+            <div className="carte bloc cf-suppr">
+              <div>
+                <b>Supprimer ce coffret</b>
+                <small>
+                  Il disparaît du site et de l'admin. Les commandes déjà passées ne changent pas.
+                </small>
+              </div>
+              <button type="button" className="btn danger petit" onClick={() => void supprimer()}>
+                <Ic n="x" /> Supprimer
+              </button>
+            </div>
+          )}
         </>
       }
       apercu={

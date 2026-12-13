@@ -711,3 +711,18 @@
 .os2 .pat.on .coche {background: var(--or-1); border-color: var(--or-1); color: #fff;}
 .os2 .pat .coche svg {width: 12px; height: 12px;}
 @media (max-width: 760px) {.os2 .cf-format { grid-template-columns: 48px 1fr auto; } .os2 .cf-format .inter, .os2 .cf-format .btn { grid-column: 2 / -1; justify-self: start; }}
+/* Nouveau coffret et suppression */
+.os2 .nc-err {display: block; color: #c0392b; font-size: 12.5px; font-weight: 600; margin-top: 4px;}
+.os2 .nc-prix {display: flex; align-items: center; gap: 8px;}
+.os2 .nc-prix input {max-width: 140px;}
+.os2 .nc-prix span {font-weight: 700; color: var(--gris);}
+.os2 .nc-info {display: flex; gap: 10px; align-items: flex-start; background: var(--or-pale); border-radius: 12px; padding: 12px 14px; font-size: 13.5px; color: var(--texte);}
+.os2 .nc-info svg.i {width: 18px; height: 18px; flex: none; color: var(--or-1); margin-top: 1px;}
+.os2 .lien-or {border: 0; background: none; padding: 0; color: var(--or-1); font-weight: 700; text-decoration: underline; cursor: pointer; font-size: inherit;}
+.os2 .sous-lien.ajout-cf {color: var(--or-1); font-weight: 600;}
+.os2 .sous-lien.ajout-cf .nm {display: flex; align-items: center; gap: 6px;}
+.os2 .sous-lien.ajout-cf svg.i {width: 14px; height: 14px;}
+.os2 .cf-suppr {display: flex; align-items: center; justify-content: space-between; gap: 14px;}
+.os2 .cf-suppr b {display: block; color: var(--fonce);}
+.os2 .cf-suppr small {color: var(--gris); font-size: 13px;}
+.os2 .btn:disabled {opacity: .45; cursor: not-allowed; transform: none;}

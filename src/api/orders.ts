@@ -100,7 +100,7 @@ export const createOrder = createServerFn({ method: "POST" })
       { productModes, FULFILLMENT_LABELS },
       { orderContactError, orderTotals },
       { currentUnitPrice },
-      { boxPieces, boxPrice },
+      { boxPieces, boxPrice, coffretExiste },
     ] = await Promise.all([
       import("./db"),
       import("./cart-validation"),
@@ -150,7 +150,11 @@ export const createOrder = createServerFn({ method: "POST" })
       ? await (await import("./coffrets")).coffretsDuServeur(piecesCmd)
       : null;
     for (const line of lines) {
-      const c = coffretsCmd?.get(boxPieces(line.slug) ?? -1);
+      const pieces = boxPieces(line.slug);
+      if (pieces === null) continue;
+      // Un coffret supprimé dans l'admin (ou inconnu) ne se commande plus.
+      if (!coffretExiste(pieces, coffretsCmd)) throw new Error("Ce coffret n'est plus proposé.");
+      const c = coffretsCmd?.get(pieces);
       if (!c) continue;
       if (!c.visible) throw new Error(`${c.name} n'est plus proposé.`);
       const retiree = (line.contents ?? []).find((slug) => (c.excluded ?? []).includes(slug));

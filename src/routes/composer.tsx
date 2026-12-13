@@ -21,10 +21,13 @@ import { Reveal } from "@/components/Reveal";
 
 const STEPS = ["Format", "Pâtisseries", "Récapitulatif"] as const;
 
-type BoxSizeParam = "6" | "12" | "18" | "24" | "36" | "48";
-
+// N'importe quel nombre de pièces : les coffrets se créent dans l'admin.
 const searchSchema = z.object({
-  size: z.enum(["6", "12", "18", "24", "36", "48"]).optional().catch(undefined),
+  size: z
+    .string()
+    .regex(/^\d{1,3}$/)
+    .optional()
+    .catch(undefined),
 });
 
 export const Route = createFileRoute("/composer")({
@@ -139,7 +142,7 @@ function Page() {
     setSize(pieces);
     setPicks({});
     setStep(2);
-    void navigate({ search: { size: String(pieces) as BoxSizeParam } });
+    void navigate({ search: { size: String(pieces) } });
   };
 
   const setQty = (slug: string, delta: number) =>

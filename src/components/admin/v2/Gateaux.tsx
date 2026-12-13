@@ -524,7 +524,7 @@ export function ZonePhoto({
   );
 }
 
-function Modale({
+export function Modale({
   titre,
   sous,
   onClose,

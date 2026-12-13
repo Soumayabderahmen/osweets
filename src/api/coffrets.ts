@@ -54,7 +54,7 @@ export const listCoffrets = createServerFn({ method: "GET" }).handler(
     if (!isDatabaseConfigured()) return vide;
     try {
       const [coffrets, config] = await Promise.all([
-        query<CoffretRow>("SELECT * FROM public.coffrets ORDER BY sort_order, pieces"),
+        query<CoffretRow>("SELECT * FROM public.coffrets ORDER BY pieces"),
         queryOne<{ data: CoffretConfig }>("SELECT data FROM public.coffret_config WHERE id = 1"),
       ]);
       return {
@@ -116,6 +116,53 @@ export const saveCoffret = createServerFn({ method: "POST" })
       if (!row) throw new Error("Coffret introuvable.");
       return { ...row, pieces: Number(row.pieces) };
     });
+  });
+
+/**
+ * Crée un coffret : un nombre de pièces, un nom, un prix. Il naît caché, le
+ * temps d'ajouter sa photo et sa phrase ; ses pâtisseries sont celles de tous
+ * les coffrets.
+ */
+export const createCoffret = createServerFn({ method: "POST" })
+  .inputValidator((d: { pieces: number; name: string; price: number }) => d)
+  .handler(async ({ data }): Promise<CoffretRow> => {
+    const [{ query }, { requireAdmin }, { COFFRET_MIN, COFFRET_MAX }] = await Promise.all([
+      import("./db"),
+      import("./session"),
+      import("@/lib/coffret"),
+    ]);
+    await requireAdmin();
+    const pieces = Number(data.pieces);
+    if (!Number.isInteger(pieces) || pieces < COFFRET_MIN || pieces > COFFRET_MAX)
+      throw new Error(`Le nombre de pièces doit être entre ${COFFRET_MIN} et ${COFFRET_MAX}.`);
+    const name = String(data.name ?? "")
+      .trim()
+      .slice(0, 80);
+    if (!name) throw new Error("Il manque le nom du coffret.");
+    const price = Math.round(Number(data.price) * 100) / 100;
+    if (!(price > 0)) throw new Error("Le prix n'est pas valide.");
+    const rows = await query<CoffretRow>(
+      `INSERT INTO public.coffrets (pieces, name, price, visible, sort_order)
+       VALUES ($1, $2, $3, false, $1)
+       ON CONFLICT (pieces) DO NOTHING RETURNING *`,
+      [pieces, name, price],
+    );
+    if (!rows[0]) throw new Error(`Un coffret de ${pieces} pièces existe déjà.`);
+    return { ...rows[0], pieces: Number(rows[0].pieces) };
+  });
+
+/** Supprime un coffret. Les commandes déjà passées gardent leurs lignes. */
+export const deleteCoffret = createServerFn({ method: "POST" })
+  .inputValidator((d: { pieces: number }) => d)
+  .handler(async ({ data }) => {
+    const [{ query }, { requireAdmin }] = await Promise.all([import("./db"), import("./session")]);
+    await requireAdmin();
+    const rows = await query<{ pieces: number }>(
+      "DELETE FROM public.coffrets WHERE pieces = $1 RETURNING pieces",
+      [Number(data.pieces)],
+    );
+    if (!rows[0]) throw new Error("Coffret introuvable.");
+    return { ok: true };
   });
 
 export const saveCoffretConfig = createServerFn({ method: "POST" })

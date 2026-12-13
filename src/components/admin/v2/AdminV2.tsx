@@ -414,7 +414,10 @@ export function AdminV2({
   ) : ecran === "gmesure" ? (
     <EcranMesure />
   ) : ecran === "coffrets" ? (
-    <EcranCoffrets pieces={coffretOuvert ? coffretOuvert.pieces : null} />
+    <EcranCoffrets
+      pieces={coffretOuvert ? coffretOuvert.pieces : null}
+      nouveau={filtre === "nouveau"}
+    />
   ) : ecran === "cfcarte" ? (
     <EcranCarteCoffrets />
   ) : ecran === "cfpage" ? (

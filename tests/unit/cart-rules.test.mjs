@@ -423,9 +423,20 @@ test("a composed box takes the delivery limits of what it contains", () => {
 
 test("box prices are recomputed from the slug only for real formats", () => {
   assert.equal(boxPieces("box-6"), 6);
-  assert.equal(boxPieces("box-7"), null);
+  assert.equal(boxPieces("box-30"), 30);
+  assert.equal(boxPieces("box-1"), null);
+  assert.equal(boxPieces("box-101"), null);
+  assert.equal(boxPieces("box-abc"), null);
   assert.equal(boxPrice(6), 21);
   assert.equal(boxPrice(24), 92);
+});
+
+test("a box exists only if the admin has it (or, without the table, the six originals)", async () => {
+  const { coffretExiste } = await import("../../src/lib/coffret.ts");
+  assert.equal(coffretExiste(30, new Map([[30, {}]])), true);
+  assert.equal(coffretExiste(12, new Map([[30, {}]])), false);
+  assert.equal(coffretExiste(12, null), true);
+  assert.equal(coffretExiste(30, null), false);
 });
 
 test("formats sold by pot or weight can be mixed, an assortment cannot", () => {

@@ -186,7 +186,7 @@ export const validateCart = createServerFn({ method: "POST" })
     const gateauxParSlug = new Map(gateaux.map((g) => [g.slug, g]));
 
     // Les coffrets composés (« box-12 ») : prix et « en ligne » viennent de leur table (migration 036).
-    const { boxPieces, boxPrice } = await import("@/lib/coffret");
+    const { boxPieces, boxPrice, coffretExiste } = await import("@/lib/coffret");
     const piecesDemandees = lines
       .map((l) => boxPieces(l.slug))
       .filter((n): n is number => n !== null);
@@ -266,11 +266,11 @@ export const validateCart = createServerFn({ method: "POST" })
             message:
               "L'atelier est actuellement fermé : les commandes reprendront à la réouverture.",
           };
-        else if (coffret && !coffret.visible)
+        else if (!coffretExiste(pieces, coffrets) || (coffret && !coffret.visible))
           status = {
             code: "unpublished_product",
             blocking: true,
-            message: `${coffret.name} n'est plus proposé. Retirez-le du panier pour continuer.`,
+            message: `${coffret?.name ?? line.name ?? "Ce coffret"} n'est plus proposé. Retirez-le du panier pour continuer.`,
           };
         if (status?.message) messages.push(status.message);
         patches.push({
@@ -283,7 +283,7 @@ export const validateCart = createServerFn({ method: "POST" })
           lastValidatedAt: checkedAt,
           inStock: true,
           stockUnlimited: true,
-          published: coffret ? coffret.visible : true,
+          published: coffretExiste(pieces, coffrets) && (coffret ? coffret.visible : true),
           validationStatus: status,
         });
         continue;
